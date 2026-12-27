@@ -1,0 +1,17 @@
+{
+  "name": "Piura Lluvias — Monitor de Lluvias y Aniegos",
+  "short_name": "Piura Lluvias",
+  "description": "Monitor referencial de lluvias, satélite, radar, cuencas ciegas y reportes ciudadanos en Piura.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1220",
+  "theme_color": "#0B1220",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

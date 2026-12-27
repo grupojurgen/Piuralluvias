@@ -1,0 +1,105 @@
+{
+  "atribucion": "© OpenStreetMap contributors (ODbL)",
+  "generado_en": "2026-12-27",
+  "puntos": [
+    {
+      "id": "piura_centro",
+      "nombre": "Piura Centro",
+      "distrito": "Piura",
+      "lat": -5.1945,
+      "lon": -80.6328,
+      "osm_tipo": null,
+      "osm_id": null,
+      "revisado_por": "SPEC.md (centro operativo)",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "castilla",
+      "nombre": "Castilla",
+      "distrito": "Castilla",
+      "lat": -5.11161,
+      "lon": -80.53545,
+      "osm_tipo": "relation",
+      "osm_id": 1986173,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "veintiseis_octubre",
+      "nombre": "Veintiséis de Octubre",
+      "distrito": "26 de Octubre",
+      "lat": -5.1683,
+      "lon": -80.6856,
+      "osm_tipo": "relation",
+      "osm_id": 7924174,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "catacaos",
+      "nombre": "Catacaos",
+      "distrito": "Catacaos",
+      "lat": -5.47328,
+      "lon": -80.35815,
+      "osm_tipo": "relation",
+      "osm_id": 1986174,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "sullana",
+      "nombre": "Sullana",
+      "distrito": "Sullana",
+      "lat": -4.56845,
+      "lon": -80.64469,
+      "osm_tipo": "relation",
+      "osm_id": 1986163,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "paita",
+      "nombre": "Paita",
+      "distrito": "Paita",
+      "lat": -5.00999,
+      "lon": -80.97337,
+      "osm_tipo": "relation",
+      "osm_id": 1986160,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "tambogrande",
+      "nombre": "Tambogrande",
+      "distrito": "Tambogrande",
+      "lat": -4.93535,
+      "lon": -80.3424,
+      "osm_tipo": "node",
+      "osm_id": 1588558260,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "chulucanas",
+      "nombre": "Chulucanas",
+      "distrito": "Chulucanas",
+      "lat": -5.12898,
+      "lon": -80.19688,
+      "osm_tipo": "relation",
+      "osm_id": 1986176,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    },
+    {
+      "id": "sechura",
+      "nombre": "Sechura",
+      "distrito": "Sechura",
+      "lat": -5.86359,
+      "lon": -80.64397,
+      "osm_tipo": "relation",
+      "osm_id": 1986162,
+      "revisado_por": "nominatim-osm",
+      "revisado_en": "2026-12-27"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Variables locales para Cloudflare Wrangler (`wrangler dev`)
+# Copiar a `.dev.vars` (ignorado por Git) y completar los valores reales.
+APP_ORIGIN=http://localhost:8787
+TURNSTILE_SECRET_KEY=
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+IP_HASH_SECRET=
+OPEN_METEO_API_KEY=
+FEATURE_REPORTES=true
+FEATURE_NOTA=false

@@ -1,0 +1,89 @@
+@import './tokens.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Estilos tácticos seguros para popups y controles de MapLibre GL */
+.maplibregl-popup-content {
+  background-color: #121B2B !important;
+  color: #E6EDF7 !important;
+  border: 1px solid #26344A !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+  max-width: 280px !important;
+  font-family: Inter, system-ui, sans-serif !important;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: #121B2B !important;
+  border-bottom-color: #121B2B !important;
+}
+
+.maplibregl-popup-close-button {
+  color: #9FB0C8 !important;
+  font-size: 18px !important;
+  padding: 4px 8px !important;
+}
+
+.maplibregl-ctrl-group {
+  background: #121B2B !important;
+  border: 1px solid #26344A !important;
+}
+
+.maplibregl-ctrl-group button {
+  color: #E6EDF7 !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid #26344A !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(11, 18, 32, 0.85) !important;
+  color: #9FB0C8 !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #38BDF8 !important;
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

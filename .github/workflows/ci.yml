@@ -1,0 +1,39 @@
+name: CI — Verificación, Pruebas y Auditoría AppSec
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias con lockfile
+        run: npm ci
+
+      - name: Verificar tipado estricto TypeScript
+        run: npm run typecheck
+
+      - name: Validar GeoJSON de cuencas (sin llamar a la red)
+        run: npm run validate:data
+
+      - name: Ejecutar pruebas unitarias e integración
+        run: npm test
+
+      - name: Compilar producción y ejecutar escáner AppSec del bundle
+        run: npm run build
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev --audit-level=high

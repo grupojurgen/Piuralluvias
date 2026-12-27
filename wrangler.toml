@@ -1,0 +1,24 @@
+name = "piura-lluvias"
+main = "server/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# Cron Triggers:
+# - Cada 5 min: metadatos de radar RainViewer
+# - Cada 10 min: Open-Meteo (grilla principal) y GIBS IR
+# - Cada 30 min: Open-Meteo (grilla auxiliar ETA) y GIBS IMERG
+[triggers]
+crons = ["*/5 * * * *", "*/10 * * * *", "*/30 * * * *"]
+
+# Reemplazar id con el namespace real creado via `wrangler kv namespace create METEO_KV`
+[[kv_namespaces]]
+binding = "METEO_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+APP_ORIGIN = "https://piura-lluvias.pages.dev"
+FEATURE_REPORTES = "true"
+FEATURE_NOTA = "false"

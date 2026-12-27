@@ -1,0 +1,156 @@
+import { Box, X } from 'lucide-react';
+import { formatearHoraDual } from '../../shared/geo.ts';
+import type { RadarPayload, SatelitePayload } from '../../shared/tipos.ts';
+import type { CapasVisibles } from '../mapa/MapaBase.tsx';
+
+interface PanelCapasProps {
+  abierto: boolean;
+  capas: CapasVisibles;
+  radar: RadarPayload | null;
+  satelite: SatelitePayload | null;
+  onCambiarCapa: (clave: keyof CapasVisibles, valor: boolean) => void;
+  onCerrar: () => void;
+}
+
+export function PanelCapas({
+  abierto,
+  capas,
+  radar,
+  satelite,
+  onCambiarCapa,
+  onCerrar,
+}: PanelCapasProps) {
+  if (!abierto) return null;
+
+  const ir = satelite?.contrato.valor?.ir;
+  const imerg = satelite?.contrato.valor?.imerg;
+
+  const opciones: Array<{
+    clave: keyof CapasVisibles;
+    titulo: string;
+    subtitulo: string;
+  }> = [
+    {
+      clave: 'cuencas',
+      titulo: '15 Zonas inundables de Piura',
+      subtitulo: 'Riesgo de aniego (0–100) agrupado automáticamente según el zoom',
+    },
+    {
+      clave: 'sateliteIr',
+      titulo: 'Satélite NASA — Nubes en tiempo casi real',
+      subtitulo: ir?.hora_dato_utc
+        ? `Altura y frío de nubes (cada 10 min) · ${formatearHoraDual(ir.hora_dato_utc)}`
+        : 'Respaldo satelital continuo de nubes cada 10 min',
+    },
+    {
+      clave: 'sateliteImerg',
+      titulo: 'Lluvia satelital NASA (estimación reciente)',
+      subtitulo: imerg?.retraso_horas
+        ? `Imagen de hace ~${imerg.retraso_horas} h · Solo referencia visual`
+        : 'Llega con 4 a 6 h de retraso · Solo referencia visual',
+    },
+    {
+      clave: 'radar',
+      titulo: 'Radar de lluvia RainViewer',
+      subtitulo:
+        radar?.contrato.valor?.cobertura === 'SIN_COBERTURA'
+          ? 'Sin antena de radar sobre Piura (muestra zona sin cobertura)'
+          : 'Últimas 2 horas observadas',
+    },
+    {
+      clave: 'modelo',
+      titulo: 'Pronóstico por ciudad (9 localidades)',
+      subtitulo: 'Lluvia estimada en mm/h para Piura, Sullana, Paita, Chulucanas y más',
+    },
+    {
+      clave: 'rutas',
+      titulo: 'Carreteras principales',
+      subtitulo: 'Piura–Paita · Piura–Sullana · Piura–Chulucanas',
+    },
+    {
+      clave: 'reportes',
+      titulo: 'Reportes de vecinos (últimas 2 h)',
+      subtitulo: 'Borde naranja: por confirmar · Rojo sólido: confirmado por vecinos',
+    },
+  ];
+
+  return (
+    <aside
+      aria-label="Selector de capas y fuentes"
+      className="fixed right-3 top-28 z-30 w-80 max-w-[calc(100vw-1.5rem)] max-h-[75vh] overflow-y-auto rounded-2xl border border-borde bg-superficie/95 p-3.5 shadow-2xl backdrop-blur"
+    >
+      <div className="flex items-center justify-between border-b border-borde pb-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-texto">Capas del mapa</h2>
+        <button
+          type="button"
+          onClick={onCerrar}
+          aria-label="Cerrar panel de capas"
+          className="rounded-lg p-1 text-texto2 hover:bg-fondo hover:text-texto"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-2.5 space-y-2">
+        {opciones.map((op) => (
+          <label
+            key={op.clave}
+            className="flex items-start gap-2.5 rounded-lg border border-borde/70 bg-fondo/80 p-2 cursor-pointer hover:border-acento/50"
+          >
+            <input
+              type="checkbox"
+              checked={capas[op.clave]}
+              onChange={(e) => onCambiarCapa(op.clave, e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#38BDF8]"
+            />
+            <span className="min-w-0">
+              <span className="block text-xs font-medium text-texto">{op.titulo}</span>
+              <span className="block text-[10px] text-texto2 leading-snug">{op.subtitulo}</span>
+            </span>
+          </label>
+        ))}
+
+        <label className="flex items-start gap-2.5 rounded-lg border border-acento/30 bg-acento/5 p-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={capas.modo3d}
+            onChange={(e) => onCambiarCapa('modo3d', e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[#38BDF8]"
+          />
+          <span className="min-w-0">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-acento">
+              <Box className="h-3.5 w-3.5" aria-hidden="true" />
+              Vista 3D (relieve y edificios)
+            </span>
+            <span className="block text-[10px] text-texto2 leading-snug">
+              Solo referencia visual. Piura es muy plana y el relieve 3D no marca calles inundables.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      {/* Atribuciones obligatorias (SPEC §1.3, §1.4, §1.5, §2.2) */}
+      <div className="mt-3 border-t border-borde pt-2.5 text-[10px] leading-relaxed text-texto2 space-y-1">
+        <p className="font-semibold text-texto">Fuentes de datos</p>
+        <p>
+          •{' '}
+          <a
+            href="https://www.rainviewer.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-acento underline"
+          >
+            Weather data by RainViewer
+          </a>{' '}
+          (uso personal/educativo)
+        </p>
+        <p>• Pronóstico numérico: Open-Meteo (CC BY 4.0, no comercial)</p>
+        <p>• Satélite: NASA EOSDIS GIBS (GOES-East) y NASA GPM IMERG</p>
+        <p>• Cartografía: OpenFreeMap · © OpenStreetMap contributors (ODbL)</p>
+        <p className="font-mono text-texto2/70">
+          Versión {import.meta.env.VITE_APP_VERSION || '1.0.0'}
+        </p>
+      </div>
+    </aside>
+  );
+}

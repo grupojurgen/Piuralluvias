@@ -1,0 +1,656 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC01",
+        "nombre": "El Chilcal",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Urb. El Chilcal / Av. Gullman",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Prensa (El Peruano/El Tiempo) cita SARE operativo; pendiente confirmación municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 13058296930,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.64578,
+          -5.18928
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC02",
+        "nombre": "Ignacio Merino",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Urb. Ignacio Merino / Dos Grifos / Av. Cáceres",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Prensa cita SARE operativo; pendiente confirmación municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282909010,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.64791,
+          -5.19709
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC03",
+        "nombre": "Plaza Tres Culturas",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Centro, Calle Lima",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_poligono",
+        "osm_tipo": "relation",
+        "osm_id": 1358097,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.6261493,
+              -5.1992716
+            ],
+            [
+              -80.6260532,
+              -5.1992932
+            ],
+            [
+              -80.6260002,
+              -5.1993058
+            ],
+            [
+              -80.6258961,
+              -5.1993273
+            ],
+            [
+              -80.6257224,
+              -5.1985096
+            ],
+            [
+              -80.6255453,
+              -5.1977587
+            ],
+            [
+              -80.6257564,
+              -5.1977019
+            ],
+            [
+              -80.6259495,
+              -5.1984591
+            ],
+            [
+              -80.6261493,
+              -5.1992716
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC04",
+        "nombre": "El Golf",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Urb. El Golf",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "osm_poligono",
+        "osm_tipo": "way",
+        "osm_id": 397152818,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.6273115,
+              -5.1727937
+            ],
+            [
+              -80.6271551,
+              -5.1728258
+            ],
+            [
+              -80.6270242,
+              -5.1729022
+            ],
+            [
+              -80.6269696,
+              -5.1729192
+            ],
+            [
+              -80.6268856,
+              -5.1729452
+            ],
+            [
+              -80.6267843,
+              -5.1729755
+            ],
+            [
+              -80.6263938,
+              -5.1730924
+            ],
+            [
+              -80.6262333,
+              -5.1731404
+            ],
+            [
+              -80.6260558,
+              -5.1731936
+            ],
+            [
+              -80.6259948,
+              -5.1732118
+            ],
+            [
+              -80.6259269,
+              -5.1732321
+            ],
+            [
+              -80.6257579,
+              -5.1732827
+            ],
+            [
+              -80.6257138,
+              -5.1731843
+            ],
+            [
+              -80.6256702,
+              -5.173087
+            ],
+            [
+              -80.6256434,
+              -5.1730271
+            ],
+            [
+              -80.6255832,
+              -5.1728926
+            ],
+            [
+              -80.6255091,
+              -5.1727274
+            ],
+            [
+              -80.6254701,
+              -5.1726403
+            ],
+            [
+              -80.6254541,
+              -5.1726045
+            ],
+            [
+              -80.6253882,
+              -5.1724573
+            ],
+            [
+              -80.6256728,
+              -5.172361
+            ],
+            [
+              -80.6257399,
+              -5.1723383
+            ],
+            [
+              -80.6264965,
+              -5.1720835
+            ],
+            [
+              -80.6267187,
+              -5.1720104
+            ],
+            [
+              -80.6268614,
+              -5.1724328
+            ],
+            [
+              -80.6268806,
+              -5.1724264
+            ],
+            [
+              -80.6271435,
+              -5.1723383
+            ],
+            [
+              -80.6271559,
+              -5.1723615
+            ],
+            [
+              -80.6273115,
+              -5.1727937
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC05",
+        "nombre": "Los Rosales",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Urb. Los Rosales",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282809265,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.62895,
+          -5.17079
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC06",
+        "nombre": "4 de Octubre",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "A.H. 4 de Octubre",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282882751,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.65062,
+          -5.17209
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC07",
+        "nombre": "La Rinconada",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Sector La Rinconada",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 13520384183,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.6799,
+          -5.16265
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC08",
+        "nombre": "Asilo de Ancianos",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Zona Asilo de Ancianos",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "pendiente",
+        "osm_tipo": null,
+        "osm_id": null,
+        "revisado_por": null,
+        "revisado_en": null,
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": null
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC09",
+        "nombre": "Los Algarrobos",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "A.H. Los Algarrobos IV Etapa",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_poligono",
+        "osm_tipo": "way",
+        "osm_id": 1424186115,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.6539723,
+              -5.1696251
+            ],
+            [
+              -80.6510635,
+              -5.172925
+            ],
+            [
+              -80.6504497,
+              -5.1729873
+            ],
+            [
+              -80.6482928,
+              -5.172269
+            ],
+            [
+              -80.6483916,
+              -5.171964
+            ],
+            [
+              -80.6484288,
+              -5.1718491
+            ],
+            [
+              -80.6478689,
+              -5.1715333
+            ],
+            [
+              -80.647392,
+              -5.1710452
+            ],
+            [
+              -80.6472058,
+              -5.1703362
+            ],
+            [
+              -80.6472883,
+              -5.1697925
+            ],
+            [
+              -80.6490308,
+              -5.1676994
+            ],
+            [
+              -80.6500718,
+              -5.1664621
+            ],
+            [
+              -80.6519542,
+              -5.1679683
+            ],
+            [
+              -80.6539723,
+              -5.1696251
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC10",
+        "nombre": "Sánchez Cerro / Jr. Tacna",
+        "distrito": "Piura",
+        "codigo_municipal": null,
+        "referencia": "Mercados y eje céntrico",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "way",
+        "osm_id": 691542043,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "piura_centro"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.63984,
+          -5.18786
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC11",
+        "nombre": "La Primavera (CB-19)",
+        "distrito": "Castilla",
+        "codigo_municipal": "CB-19",
+        "referencia": "A.H. La Primavera",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_poligono",
+        "osm_tipo": "way",
+        "osm_id": 265492004,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "castilla"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.6119719,
+              -5.1834495
+            ],
+            [
+              -80.6119703,
+              -5.1834526
+            ],
+            [
+              -80.6116514,
+              -5.1840659
+            ],
+            [
+              -80.6111855,
+              -5.1849619
+            ],
+            [
+              -80.607815,
+              -5.1914442
+            ],
+            [
+              -80.6034716,
+              -5.1902839
+            ],
+            [
+              -80.6046543,
+              -5.185708
+            ],
+            [
+              -80.6054105,
+              -5.1853586
+            ],
+            [
+              -80.6058021,
+              -5.1851777
+            ],
+            [
+              -80.6078533,
+              -5.1846031
+            ],
+            [
+              -80.6119719,
+              -5.1834495
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC12",
+        "nombre": "El Indio / Chiclayito",
+        "distrito": "Castilla",
+        "codigo_municipal": null,
+        "referencia": "Sector sur",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282909594,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "castilla"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.61867,
+          -5.22534
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC13",
+        "nombre": "Av. Irazola",
+        "distrito": "Castilla",
+        "codigo_municipal": null,
+        "referencia": "Eje Av. Irazola",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": null,
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "way",
+        "osm_id": 177044038,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "castilla"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.6178,
+          -5.18848
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC14",
+        "nombre": "31 de Enero",
+        "distrito": "26 de Octubre",
+        "codigo_municipal": null,
+        "referencia": "A.H. y Dren 31 de Enero",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Sin confirmar en prensa; revisar catálogo municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282909346,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "veintiseis_octubre"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.64794,
+          -5.20096
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "CC15",
+        "nombre": "Cinco Esquinas",
+        "distrito": "26 de Octubre",
+        "codigo_municipal": null,
+        "referencia": "Las Dalias / Los Polvorines",
+        "sare_estado": "por_verificar",
+        "sare_fuente": null,
+        "sare_fecha": null,
+        "sare_nota_prensa": "Prensa cita SARE operativo; pendiente confirmación municipal.",
+        "geometria_origen": "osm_punto",
+        "osm_tipo": "node",
+        "osm_id": 10282935655,
+        "revisado_por": "nominatim-osm",
+        "revisado_en": "2026-12-27",
+        "punto_grilla_id": "veintiseis_octubre"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.66114,
+          -5.16297
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+:root {
+  --color-fondo: #0B1220;
+  --color-superficie: #121B2B;
+  --color-borde: #26344A;
+  --color-texto: #E6EDF7;
+  --color-texto-2: #9FB0C8;
+  --color-acento: #38BDF8;
+  --color-bajo: #34D399;
+  --color-moderado: #FACC15;
+  --color-alto: #FB923C;
+  --color-critico: #F43F5E;
+  --color-sin-datos: #94A3B8;
+}
