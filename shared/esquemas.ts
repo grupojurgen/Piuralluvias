@@ -6,8 +6,8 @@ import {
   NOTA_REGEX,
   NOTA_TELEFONO_PROHIBIDO,
   NOTA_URL_PROHIBIDA,
-} from './constantes.ts';
-import { dentroDeRadioOperativo } from './geo.ts';
+} from './constantes.js';
+import { dentroDeRadioOperativo } from './geo.js';
 
 export const notaSeguraSchema = z
   .string()

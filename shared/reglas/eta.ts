@@ -1,4 +1,4 @@
-import { desplazarKmLocal, distanciaKm } from '../geo.ts';
+import { desplazarKmLocal, distanciaKm } from '../geo.js';
 import type {
   CeldaAuxiliar,
   EstadoTramoRuta,
@@ -8,7 +8,7 @@ import type {
   ReporteCiudadano,
   ResultadoETA,
   RutaFeature,
-} from '../tipos.ts';
+} from '../tipos.js';
 
 const RAD = Math.PI / 180;
 

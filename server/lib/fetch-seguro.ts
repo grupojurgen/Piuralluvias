@@ -1,4 +1,4 @@
-import { HOSTS_PERMITIDOS_SERVIDOR } from '../../shared/constantes.ts';
+import { HOSTS_PERMITIDOS_SERVIDOR } from '../../shared/constantes.js';
 
 const MAX_RESPUESTA_BYTES = 2 * 1024 * 1024; // 2 MB según SPEC §4.5
 const TIMEOUT_DEFECTO_MS = 8000;

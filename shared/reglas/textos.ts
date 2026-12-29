@@ -1,4 +1,4 @@
-import type { NivelIRA, ResultadoETA } from '../tipos.ts';
+import type { NivelIRA, ResultadoETA } from '../tipos.js';
 
 export interface EntradaTextoClaro {
   zona: string;

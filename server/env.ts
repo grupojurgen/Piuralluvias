@@ -1,4 +1,4 @@
-import type { KvStore } from './lib/kv.ts';
+import type { KvStore } from './lib/kv.js';
 
 export interface ServerEnv {
   METEO_KV: KvStore;

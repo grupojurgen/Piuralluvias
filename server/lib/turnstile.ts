@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decodificarJson, fetchSeguro } from './fetch-seguro.ts';
+import { decodificarJson, fetchSeguro } from './fetch-seguro.js';
 
 const siteverifySchema = z.object({
   success: z.boolean(),

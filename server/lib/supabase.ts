@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { VIGENCIA_REPORTE_MS } from '../../shared/constantes.ts';
-import { reporteRespuestaSchema } from '../../shared/esquemas.ts';
-import { redondearCoord3 } from '../../shared/geo.ts';
-import type { CategoriaReporte, ReporteCiudadano } from '../../shared/tipos.ts';
-import { decodificarJson, fetchSeguro } from './fetch-seguro.ts';
+import { VIGENCIA_REPORTE_MS } from '../../shared/constantes.js';
+import { reporteRespuestaSchema } from '../../shared/esquemas.js';
+import { redondearCoord3 } from '../../shared/geo.js';
+import type { CategoriaReporte, ReporteCiudadano } from '../../shared/tipos.js';
+import { decodificarJson, fetchSeguro } from './fetch-seguro.js';
 
 /** Topes anti-saturación del mapa, idénticos en memoria y en SQL (006_endurecimiento.sql). */
 export const CUOTAS_REPORTE = {

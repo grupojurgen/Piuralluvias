@@ -1,25 +1,25 @@
-import { crearReporteSchema } from '../../shared/esquemas.ts';
-import { cuencaMasCercana, redondearCoord3 } from '../../shared/geo.ts';
-import type { ReportesListaPayload } from '../../shared/tipos.ts';
-import { CUENCAS_GEOJSON } from '../datos-estaticos.ts';
+import { crearReporteSchema } from '../../shared/esquemas.js';
+import { cuencaMasCercana, redondearCoord3 } from '../../shared/geo.js';
+import type { ReportesListaPayload } from '../../shared/tipos.js';
+import { CUENCAS_GEOJSON } from '../datos-estaticos.js';
 import {
   esDesarrollo,
   esVerdadero,
   evaluarConfigEscritura,
   supabaseLecturaConfigurada,
   type ServerEnv,
-} from '../env.ts';
-import { respuestaError, respuestaJson } from '../lib/cabeceras.ts';
-import { registrarEvento } from '../lib/log.ts';
-import { calcularOrigenHash, leerJsonSeguro, validarOrigenPeticion } from '../lib/origen.ts';
+} from '../env.js';
+import { respuestaError, respuestaJson } from '../lib/cabeceras.js';
+import { registrarEvento } from '../lib/log.js';
+import { calcularOrigenHash, leerJsonSeguro, validarOrigenPeticion } from '../lib/origen.js';
 import {
   crearReporteMemoria,
   crearReporteSupabase,
   ErrorRepositorioReportes,
   listarReportesMemoria,
   listarReportesSupabase,
-} from '../lib/supabase.ts';
-import { verificarTurnstile } from '../lib/turnstile.ts';
+} from '../lib/supabase.js';
+import { verificarTurnstile } from '../lib/turnstile.js';
 
 export const MOTIVO_NO_CONFIGURADO =
   'Los reportes ciudadanos aún no están habilitados en este sitio. Puedes seguir consultando el mapa y las zonas de riesgo.';

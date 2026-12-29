@@ -3,8 +3,8 @@ import {
   CENTRO_PIURA,
   DISTANCIA_VINCULO_CUENCA_KM,
   RADIO_OPERATIVO_KM,
-} from './constantes.ts';
-import type { CuencaFeature } from './tipos.ts';
+} from './constantes.js';
+import type { CuencaFeature } from './tipos.js';
 
 const RAD = Math.PI / 180;
 const RADIO_TIERRA_KM = 6371.0088;

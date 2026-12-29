@@ -1,13 +1,13 @@
-import { ejecutarCron } from './cron.ts';
-import type { ServerEnv } from './env.ts';
-import { cabecerasSeguridad, respuestaError, respuestaJson } from './lib/cabeceras.ts';
-import { ipDesdeCloudflare } from './lib/origen.ts';
-import { manejarConfirmarReporte } from './rutas/confirmar.ts';
-import { obtenerRadar } from './rutas/radar.ts';
-import { manejarCrearReporte, manejarListarReportes } from './rutas/reportes.ts';
-import { manejarSalud } from './rutas/salud.ts';
-import { obtenerSatelite } from './rutas/satelite.ts';
-import { obtenerSnapshot } from './rutas/snapshot.ts';
+import { ejecutarCron } from './cron.js';
+import type { ServerEnv } from './env.js';
+import { cabecerasSeguridad, respuestaError, respuestaJson } from './lib/cabeceras.js';
+import { ipDesdeCloudflare } from './lib/origen.js';
+import { manejarConfirmarReporte } from './rutas/confirmar.js';
+import { obtenerRadar } from './rutas/radar.js';
+import { manejarCrearReporte, manejarListarReportes } from './rutas/reportes.js';
+import { manejarSalud } from './rutas/salud.js';
+import { obtenerSatelite } from './rutas/satelite.js';
+import { obtenerSnapshot } from './rutas/snapshot.js';
 
 /**
  * Enrutador único de la API, independiente de la plataforma.

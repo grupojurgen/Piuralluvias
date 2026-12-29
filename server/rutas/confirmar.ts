@@ -1,15 +1,15 @@
-import { confirmarReporteBodySchema, uuidParamSchema } from '../../shared/esquemas.ts';
-import { esDesarrollo, evaluarConfigEscritura, type ServerEnv } from '../env.ts';
-import { respuestaError, respuestaJson } from '../lib/cabeceras.ts';
-import { registrarEvento } from '../lib/log.ts';
-import { calcularOrigenHash, leerJsonSeguro } from '../lib/origen.ts';
+import { confirmarReporteBodySchema, uuidParamSchema } from '../../shared/esquemas.js';
+import { esDesarrollo, evaluarConfigEscritura, type ServerEnv } from '../env.js';
+import { respuestaError, respuestaJson } from '../lib/cabeceras.js';
+import { registrarEvento } from '../lib/log.js';
+import { calcularOrigenHash, leerJsonSeguro } from '../lib/origen.js';
 import {
   confirmarReporteMemoria,
   confirmarReporteSupabase,
   ErrorRepositorioReportes,
-} from '../lib/supabase.ts';
-import { verificarTurnstile } from '../lib/turnstile.ts';
-import { precondicionesEscritura } from './reportes.ts';
+} from '../lib/supabase.js';
+import { verificarTurnstile } from '../lib/turnstile.js';
+import { precondicionesEscritura } from './reportes.js';
 
 export async function manejarConfirmarReporte(
   request: Request,

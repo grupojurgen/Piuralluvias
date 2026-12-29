@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
-import type { ServerEnv } from './env.ts';
-import { manejarPeticionApi } from './index.ts';
-import { cabecerasSeguridad } from './lib/cabeceras.ts';
-import { KvMemoria } from './lib/kv.ts';
+import type { ServerEnv } from './env.js';
+import { manejarPeticionApi } from './index.js';
+import { cabecerasSeguridad } from './lib/cabeceras.js';
+import { KvMemoria } from './lib/kv.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

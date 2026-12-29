@@ -1,5 +1,5 @@
-import { IRA_VERSION } from '../constantes.ts';
-import type { EstadoSare, NivelIRA, ResultadoIRA } from '../tipos.ts';
+import { IRA_VERSION } from '../constantes.js';
+import type { EstadoSare, NivelIRA, ResultadoIRA } from '../tipos.js';
 
 export interface EntradaIRA {
   intensidad_mmh: number | null;

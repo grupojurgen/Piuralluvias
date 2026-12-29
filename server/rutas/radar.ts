@@ -1,15 +1,15 @@
 import {
   CENTRO_PIURA,
   HOSTS_RAINVIEWER_PERMITIDOS,
-} from '../../shared/constantes.ts';
-import { rainViewerRespuestaSchema } from '../../shared/esquemas.ts';
-import { latLonATesela } from '../../shared/geo.ts';
-import type { EstadoCoberturaRadar, RadarPayload } from '../../shared/tipos.ts';
-import { PUNTOS_GRILLA } from '../datos-estaticos.ts';
-import { puedeIntentarRefresco } from '../lib/acelerador.ts';
-import { decodificarJson, fetchSeguroConReintentos } from '../lib/fetch-seguro.ts';
-import type { KvStore } from '../lib/kv.ts';
-import { registrarEvento } from '../lib/log.ts';
+} from '../../shared/constantes.js';
+import { rainViewerRespuestaSchema } from '../../shared/esquemas.js';
+import { latLonATesela } from '../../shared/geo.js';
+import type { EstadoCoberturaRadar, RadarPayload } from '../../shared/tipos.js';
+import { PUNTOS_GRILLA } from '../datos-estaticos.js';
+import { puedeIntentarRefresco } from '../lib/acelerador.js';
+import { decodificarJson, fetchSeguroConReintentos } from '../lib/fetch-seguro.js';
+import type { KvStore } from '../lib/kv.js';
+import { registrarEvento } from '../lib/log.js';
 
 const KV_KEY_RADAR = 'radar_rainviewer_v1';
 const INTERVALO_REFRESCO_MS = 5 * 60 * 1000;

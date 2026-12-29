@@ -4,17 +4,17 @@ import {
   IRA_VERSION,
   UMBRAL_ANTIGUO_MIN,
   UMBRAL_SIN_DATOS_MIN,
-} from '../../shared/constantes.ts';
-import { openMeteoPuntoSchema, openMeteoRespuestaSchema } from '../../shared/esquemas.ts';
+} from '../../shared/constantes.js';
+import { openMeteoPuntoSchema, openMeteoRespuestaSchema } from '../../shared/esquemas.js';
 import {
   calcularEdadMinutos,
   centroideCuenca,
   formatearHoraDual,
   generarGrillaAuxiliar,
-} from '../../shared/geo.ts';
-import { calcularETA } from '../../shared/reglas/eta.ts';
-import { calcularIRA } from '../../shared/reglas/ira.ts';
-import { traducirEstado } from '../../shared/reglas/textos.ts';
+} from '../../shared/geo.js';
+import { calcularETA } from '../../shared/reglas/eta.js';
+import { calcularIRA } from '../../shared/reglas/ira.js';
+import { traducirEstado } from '../../shared/reglas/textos.js';
 import type {
   CeldaAuxiliar,
   CuencaEvaluada,
@@ -23,12 +23,12 @@ import type {
   NivelIRA,
   PuntoGrillaEstado,
   SnapshotPayload,
-} from '../../shared/tipos.ts';
-import { CUENCAS_GEOJSON, PUNTOS_GRILLA } from '../datos-estaticos.ts';
-import { puedeIntentarRefresco } from '../lib/acelerador.ts';
-import { decodificarJson, fetchSeguroConReintentos } from '../lib/fetch-seguro.ts';
-import type { KvStore } from '../lib/kv.ts';
-import { registrarEvento } from '../lib/log.ts';
+} from '../../shared/tipos.js';
+import { CUENCAS_GEOJSON, PUNTOS_GRILLA } from '../datos-estaticos.js';
+import { puedeIntentarRefresco } from '../lib/acelerador.js';
+import { decodificarJson, fetchSeguroConReintentos } from '../lib/fetch-seguro.js';
+import type { KvStore } from '../lib/kv.js';
+import { registrarEvento } from '../lib/log.js';
 
 const KV_KEY_SNAPSHOT = 'snapshot_open_meteo_v1';
 const KV_KEY_AUXILIAR = 'auxiliar_open_meteo_v1';

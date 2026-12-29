@@ -1,4 +1,4 @@
-import type { CATEGORIAS_REPORTE, ESTADOS_SARE } from './constantes.ts';
+import type { CATEGORIAS_REPORTE, ESTADOS_SARE } from './constantes.js';
 
 export type FuenteDato =
   | 'open-meteo'

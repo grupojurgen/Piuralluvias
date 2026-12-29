@@ -1,4 +1,4 @@
-import { MAX_CUERPO_BYTES } from '../../shared/constantes.ts';
+import { MAX_CUERPO_BYTES } from '../../shared/constantes.js';
 
 // Secreto fijo SOLO para desarrollo local. En producción evaluarConfigEscritura()
 // impide llegar aquí sin un IP_HASH_SECRET real de al menos 32 caracteres.

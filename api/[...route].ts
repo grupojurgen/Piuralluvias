@@ -1,8 +1,8 @@
-import type { ServerEnv } from '../server/env.ts';
-import { manejarPeticionApi } from '../server/index.ts';
-import { respuestaError } from '../server/lib/cabeceras.ts';
-import { KvMemoria } from '../server/lib/kv.ts';
-import { ipDesdeVercel } from '../server/lib/origen.ts';
+import type { ServerEnv } from '../server/env.js';
+import { manejarPeticionApi } from '../server/index.js';
+import { respuestaError } from '../server/lib/cabeceras.js';
+import { KvMemoria } from '../server/lib/kv.js';
+import { ipDesdeVercel } from '../server/lib/origen.js';
 
 // Caché en memoria por instancia serverless para despliegues en Vercel Functions.
 const kvInstancia = new KvMemoria();

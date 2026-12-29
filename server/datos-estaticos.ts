@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { CuencasGeoJSON, PuntoGrillaConfig, RutasGeoJSON } from '../shared/tipos.ts';
+import type { CuencasGeoJSON, PuntoGrillaConfig, RutasGeoJSON } from '../shared/tipos.js';
 
 function cargarJsonRelativo<T>(rutaRelativa: string): T {
   const url = new URL(rutaRelativa, import.meta.url);

@@ -1,8 +1,8 @@
-import type { ServerEnv } from './env.ts';
-import { registrarEvento } from './lib/log.ts';
-import { refrescarRainViewer } from './rutas/radar.ts';
-import { refrescarSatelite } from './rutas/satelite.ts';
-import { refrescarOpenMeteoAuxiliar, refrescarOpenMeteoPrincipal } from './rutas/snapshot.ts';
+import type { ServerEnv } from './env.js';
+import { registrarEvento } from './lib/log.js';
+import { refrescarRainViewer } from './rutas/radar.js';
+import { refrescarSatelite } from './rutas/satelite.js';
+import { refrescarOpenMeteoAuxiliar, refrescarOpenMeteoPrincipal } from './rutas/snapshot.js';
 
 /**
  * Ejecuta la ingesta programada en Cloudflare Workers Cron Triggers (SPEC §1.1).

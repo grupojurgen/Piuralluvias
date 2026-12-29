@@ -1,5 +1,5 @@
-import { esVerdadero, evaluarConfigEscritura, type ServerEnv } from '../env.ts';
-import { respuestaJson } from '../lib/cabeceras.ts';
+import { esVerdadero, evaluarConfigEscritura, type ServerEnv } from '../env.js';
+import { respuestaJson } from '../lib/cabeceras.js';
 
 /** Salud pública sin detalles internos (no revela qué variables faltan). */
 export async function manejarSalud(env: ServerEnv, esHttps: boolean): Promise<Response> {

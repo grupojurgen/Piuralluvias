@@ -1,8 +1,8 @@
-import type { CapaSateliteInfo, SatelitePayload } from '../../shared/tipos.ts';
-import { puedeIntentarRefresco } from '../lib/acelerador.ts';
-import { fetchSeguroConReintentos } from '../lib/fetch-seguro.ts';
-import type { KvStore } from '../lib/kv.ts';
-import { registrarEvento } from '../lib/log.ts';
+import type { CapaSateliteInfo, SatelitePayload } from '../../shared/tipos.js';
+import { puedeIntentarRefresco } from '../lib/acelerador.js';
+import { fetchSeguroConReintentos } from '../lib/fetch-seguro.js';
+import type { KvStore } from '../lib/kv.js';
+import { registrarEvento } from '../lib/log.js';
 
 const KV_KEY_SATELITE = 'satelite_gibs_v1';
 const INTERVALO_REFRESCO_MS = 10 * 60 * 1000;
