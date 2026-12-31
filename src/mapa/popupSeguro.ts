@@ -2,18 +2,9 @@ import { ETIQUETAS_CATEGORIA, ETIQUETAS_SARE } from '../../shared/constantes.ts'
 import { formatearHoraCortaLT, formatearHoraDual } from '../../shared/geo.ts';
 import type {
   CuencaEvaluada,
-  NivelIRA,
   PuntoGrillaEstado,
   ReporteCiudadano,
 } from '../../shared/tipos.ts';
-
-const COLOR_NIVEL: Record<NivelIRA, string> = {
-  bajo: '#34D399',
-  moderado: '#FACC15',
-  alto: '#FB923C',
-  critico: '#F43F5E',
-  sin_datos: '#94A3B8',
-};
 
 function crearTexto(tag: keyof HTMLElementTagNameMap, texto: string, clase: string): HTMLElement {
   const el = document.createElement(tag);
@@ -49,28 +40,27 @@ export function crearPopupCuencaDOM(cuenca: CuencaEvaluada, horaDatoUtc: string 
   header.appendChild(tituloWrap);
 
   const badge = document.createElement('span');
-  badge.className = 'shrink-0 rounded px-1.5 py-0.5 text-xs font-mono font-bold tabular-nums';
-  badge.style.backgroundColor = COLOR_NIVEL[cuenca.ira.nivel];
+  badge.className = 'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold';
+  badge.style.backgroundColor = '#F59E0B';
   badge.style.color = '#0B1220';
-  badge.textContent = `${cuenca.ira.icono} ${cuenca.ira.ira !== null ? `${cuenca.ira.ira}/100` : '—'}`;
+  badge.textContent = 'Referencia';
   header.appendChild(badge);
   root.appendChild(header);
 
   root.appendChild(
     crearTexto(
       'p',
-      cuenca.texto_claro,
-      'text-xs leading-snug text-[#E6EDF7] bg-[#0B1220] rounded-lg p-2 border border-[#26344A]'
+      'Zona históricamente inundable en Piura. No cuenta con sensor público de nivel de agua; la lluvia mostrada es estimación del modelo global para el distrito.',
+      'text-xs leading-snug text-[#9FB0C8] bg-[#0B1220] rounded-lg p-2 border border-[#26344A]'
     )
   );
 
   const met = cuenca.metricas;
   const grid = document.createElement('div');
   grid.className = 'border-t border-[#26344A] pt-1.5';
-  grid.appendChild(crearFilaDato('Riesgo de aniego', `${cuenca.ira.icono} ${cuenca.ira.etiqueta}`));
   grid.appendChild(
     crearFilaDato(
-      'Lluvia actual',
+      'Lluvia estimada ahora',
       met?.intensidad_mmh !== null && met?.intensidad_mmh !== undefined
         ? `${met.intensidad_mmh.toFixed(1)} mm/h`
         : '—'

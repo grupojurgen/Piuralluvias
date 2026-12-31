@@ -219,7 +219,10 @@ export function App() {
     [eligiendoPuntoEta, geoHook, reporteAbierto]
   );
 
-  const resumen = snapshotHook.datos?.contrato.valor?.resumen_piura;
+  const puntoDistritoActivo = useMemo(() => {
+    const lista = snapshotHook.datos?.contrato.valor?.puntos_principales ?? [];
+    return lista.find((p) => p.id === distritoActivo.id) ?? lista[0] ?? null;
+  }, [snapshotHook.datos?.contrato.valor?.puntos_principales, distritoActivo.id]);
   const reportesLista = reportesHook.datos?.reportes ?? [];
 
   return (
@@ -453,19 +456,25 @@ export function App() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="rounded bg-fondo px-1.5 py-0.5 font-mono text-[11px] font-bold text-acento border border-borde tabular-nums">
-                Riesgo {resumen?.peor_ira !== null && resumen?.peor_ira !== undefined ? `${resumen.peor_ira}/100` : '—'}
+                24 h:{' '}
+                {puntoDistritoActivo?.metricas.a24_mm !== null &&
+                puntoDistritoActivo?.metricas.a24_mm !== undefined
+                  ? `${puntoDistritoActivo.metricas.a24_mm.toFixed(1)} mm`
+                  : '—'}
               </span>
               <span className="font-mono text-xs text-texto2 tabular-nums">
-                {resumen?.max_intensidad_mmh !== null && resumen?.max_intensidad_mmh !== undefined
-                  ? `${resumen.max_intensidad_mmh.toFixed(1)} mm/h`
-                  : 'Sin datos'}
+                3 d:{' '}
+                {puntoDistritoActivo?.metricas.a72_mm !== null &&
+                puntoDistritoActivo?.metricas.a72_mm !== undefined
+                  ? `${puntoDistritoActivo.metricas.a72_mm.toFixed(1)} mm`
+                  : '—'}
               </span>
               <span className="text-[11px] text-texto2 truncate">
-                · {distritoActivo.nombre} · 15 zonas
+                · {distritoActivo.nombre}
               </span>
             </div>
             <p className="mt-1 truncate text-xs text-texto">
-              {resumen?.texto_claro ?? 'Consultando datos meteorológicos en vivo...'}
+              Toca para ver lluvia del modelo, satélite NASA y 15 zonas de referencia
             </p>
           </div>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-fondo text-texto2">

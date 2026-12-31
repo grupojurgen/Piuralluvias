@@ -13,8 +13,6 @@ import { ETIQUETAS_SARE } from '../../shared/constantes.ts';
 import { filtroCuencasSchema } from '../../shared/esquemas.ts';
 import { calcularEdadMinutos, distanciaKm, formatearHoraDual } from '../../shared/geo.ts';
 import { calcularETA } from '../../shared/reglas/eta.ts';
-import { calcularIRA } from '../../shared/reglas/ira.ts';
-import { traducirEstado } from '../../shared/reglas/textos.ts';
 import type {
   CuencaEvaluada,
   NivelIRA,
@@ -71,6 +69,53 @@ const ESTILO_NIVEL: Record<NivelIRA, { pill: string; borde: string; texto: strin
     texto: 'text-sin-datos',
   },
 };
+
+function clasificarAcumulado(
+  a24: number | null,
+  a72: number | null,
+  caducado: boolean
+): { nivel: NivelIRA; icono: string; etiqueta: string; descripcion: string } {
+  if (caducado || (a24 === null && a72 === null)) {
+    return {
+      nivel: 'sin_datos',
+      icono: '?',
+      etiqueta: 'Sin datos',
+      descripcion: 'No hay datos recientes del modelo meteorológico.',
+    };
+  }
+  const v24 = a24 ?? 0;
+  const v72 = a72 ?? 0;
+  if (v24 >= 50 || v72 >= 100) {
+    return {
+      nivel: 'critico',
+      icono: '■',
+      etiqueta: 'Acumulado extremo',
+      descripcion: 'Mucha agua acumulada en las últimas horas/días según el modelo. Evita cruzar calles empozadas.',
+    };
+  }
+  if (v24 >= 25 || v72 >= 50) {
+    return {
+      nivel: 'alto',
+      icono: '▲',
+      etiqueta: 'Acumulado alto',
+      descripcion: 'Lluvia acumulada considerable según el modelo. Atento a posibles aniegos en zonas bajas.',
+    };
+  }
+  if (v24 >= 10 || v72 >= 20) {
+    return {
+      nivel: 'moderado',
+      icono: '!',
+      etiqueta: 'Acumulado moderado',
+      descripcion: 'Se registró lluvia moderada en la zona; posibles charcos en calles sin drenaje.',
+    };
+  }
+  return {
+    nivel: 'bajo',
+    icono: '✓',
+    etiqueta: 'Acumulado bajo',
+    descripcion: 'Sin acumulado fuerte registrado por el modelo en las últimas 24–72 h.',
+  };
+}
 
 export function PanelCuencas({
   snapshot,
@@ -215,35 +260,21 @@ export function PanelCuencas({
       confirmadoEnSuelo: hayConfirmacionSuelo,
     });
 
-    const iraLocal = calcularIRA({
-      intensidad_mmh: punto.metricas.intensidad_mmh,
-      a1_mm: punto.metricas.a1_mm,
-      a6_mm: punto.metricas.a6_mm,
-      a24_mm: punto.metricas.a24_mm,
-      a72_mm: punto.metricas.a72_mm,
-      sare_estado: 'por_verificar',
-      datos_caducados: caducado,
-    });
-
-    const textoLocal = traducirEstado({
-      zona: distritoActivo.nombre,
-      nivel: iraLocal.nivel,
-      intensidad_mmh: caducado ? null : punto.metricas.intensidad_mmh,
-      eta: etaLocal,
-      hora_texto: formatearHoraDual(contrato?.hora_dato_utc ?? null),
-      confirmado_en_suelo: hayConfirmacionSuelo,
-    });
+    const estadoAcumulado = clasificarAcumulado(
+      punto.metricas.a24_mm,
+      punto.metricas.a72_mm,
+      caducado
+    );
 
     return {
       nombre: distritoActivo.nombre,
       intensidad_mmh: caducado ? null : punto.metricas.intensidad_mmh,
       a24_mm: caducado ? null : punto.metricas.a24_mm,
       a72_mm: caducado ? null : punto.metricas.a72_mm,
-      ira: iraLocal,
+      estadoAcumulado,
       eta: etaLocal,
-      texto_claro: textoLocal,
     };
-  }, [valor, distritoActivo, contrato?.estado, contrato?.hora_dato_utc, hayConfirmacionSuelo]);
+  }, [valor, distritoActivo, contrato?.estado, hayConfirmacionSuelo]);
 
   if (cargando && !snapshot) {
     return (
@@ -256,8 +287,8 @@ export function PanelCuencas({
     );
   }
 
-  const estiloPeor = ESTILO_NIVEL[resumenDistrito?.ira.nivel ?? 'sin_datos'];
-  const iconoPeor = resumenDistrito?.ira.icono ?? '?';
+  const estiloPeor = ESTILO_NIVEL[resumenDistrito?.estadoAcumulado.nivel ?? 'sin_datos'];
+  const iconoPeor = resumenDistrito?.estadoAcumulado.icono ?? '?';
 
   return (
     <div className="space-y-3 p-3">
@@ -269,47 +300,43 @@ export function PanelCuencas({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-texto2 font-medium">
-              Situación actual en {distritoActivo.nombre}
+              Lluvia en {distritoActivo.nombre} (modelo)
             </p>
             <div className="mt-1 flex items-baseline gap-2 flex-wrap">
               <span className="font-mono text-2xl font-bold tabular-nums text-texto">
-                {resumenDistrito?.intensidad_mmh !== null && resumenDistrito?.intensidad_mmh !== undefined
-                  ? `${resumenDistrito.intensidad_mmh.toFixed(1)} mm/h`
+                {resumenDistrito?.a24_mm !== null && resumenDistrito?.a24_mm !== undefined
+                  ? `${resumenDistrito.a24_mm.toFixed(1)} mm`
                   : '—'}
               </span>
-              <span className="text-xs text-texto2">
-                {contrato?.estado === 'SIN_DATOS' ||
-                resumenDistrito?.intensidad_mmh === null ||
-                resumenDistrito?.intensidad_mmh === undefined
-                  ? 'Sin datos recientes'
-                  : resumenDistrito.intensidad_mmh < 0.5
-                    ? 'Sin lluvia relevante según modelo'
-                    : resumenDistrito.intensidad_mmh <= 2.5
-                      ? 'Posible lluvia ligera (estimación del modelo)'
-                      : 'Lluvia moderada estimada por modelo'}
-              </span>
+              <span className="text-xs text-texto2">en las últimas 24 h</span>
             </div>
-            {resumenDistrito && resumenDistrito.a24_mm !== null && resumenDistrito.a72_mm !== null && (
+            {resumenDistrito && (
               <p className="mt-1 font-mono text-[11px] text-texto2 tabular-nums">
-                Acumulado 24 h: {resumenDistrito.a24_mm.toFixed(1)} mm · 3 días: {resumenDistrito.a72_mm.toFixed(1)} mm
+                3 días:{' '}
+                {resumenDistrito.a72_mm !== null ? `${resumenDistrito.a72_mm.toFixed(1)} mm` : '—'}{' '}
+                · Ahora (modelo):{' '}
+                {resumenDistrito.intensidad_mmh !== null
+                  ? `${resumenDistrito.intensidad_mmh.toFixed(1)} mm/h`
+                  : '—'}
               </p>
             )}
           </div>
 
           <span
-            title="Riesgo de aniego de 0 a 100: combina lluvia actual y agua acumulada en 3 días"
-            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs font-bold tabular-nums cursor-help ${estiloPeor.pill}`}
+            title="Basado únicamente en lluvia acumulada de 24 h y 3 días del modelo Open-Meteo (no es sensor en calle)"
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold cursor-help ${estiloPeor.pill}`}
           >
             <span>{iconoPeor}</span>
-            <span>
-              Riesgo {resumenDistrito?.ira.ira !== null && resumenDistrito?.ira.ira !== undefined ? `${resumenDistrito.ira.ira}/100` : '—'}
-            </span>
+            <span>{resumenDistrito?.estadoAcumulado.etiqueta ?? 'Sin datos'}</span>
           </span>
         </div>
 
-        <p className="text-sm leading-snug text-texto">
-          {resumenDistrito?.texto_claro ??
-            'No hay datos recientes. No asumas que no llueve; mira la calle y los canales oficiales.'}
+        <p className="text-xs leading-snug text-texto">
+          {resumenDistrito?.estadoAcumulado.descripcion ??
+            'No hay datos recientes. Mira la calle y los canales oficiales.'}
+        </p>
+        <p className="text-[11px] leading-snug text-texto2">
+          Nota honesta: el modelo global (~11 km) puede subestimar un chaparrón local fuerte en tu calle. Revisa el satélite NASA en el mapa.
         </p>
 
         {/* Estado de error o antigüedad */}
@@ -443,10 +470,10 @@ export function PanelCuencas({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-texto">
-            15 Zonas Inundables Prioritarias
+            15 Zonas Inundables (Referencia)
           </h2>
           <p className="text-[11px] text-texto2">
-            Ordenadas de mayor a menor riesgo de aniego (0–100)
+            Puntos críticos conocidos · Sin sensores de nivel de agua en calle
           </p>
         </div>
         <select
@@ -466,10 +493,9 @@ export function PanelCuencas({
         </select>
       </div>
 
-      {/* Lista de las 15 cuencas ciegas sin jerga técnica */}
-      <ul className="space-y-2" aria-label="Listado de zonas inundables prioritarias de Piura">
+      {/* Lista de las 15 cuencas ciegas como referencia geográfica honesta */}
+      <ul className="space-y-2" aria-label="Listado de zonas inundables de referencia de Piura">
         {cuencasFiltradas.map((c: CuencaEvaluada) => {
-          const st = ESTILO_NIVEL[c.ira.nivel];
           const seleccionada = c.id === cuencaSeleccionadaId;
           const expandida = c.id === expandidaId;
           const numRep = reportesPorCuenca.get(c.id) ?? 0;
@@ -497,12 +523,10 @@ export function PanelCuencas({
                   </button>
 
                   <span
-                    title={`Riesgo de aniego: ${c.ira.ira ?? 'sin datos'} sobre 100 (${c.ira.significado})`}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${st.pill}`}
+                    title="Zona históricamente inundable en Piura. No tiene sensor de nivel de agua en vivo."
+                    className="inline-flex shrink-0 items-center rounded-md border border-moderado/40 bg-moderado/15 px-2 py-0.5 text-[11px] font-semibold text-moderado"
                   >
-                    <span aria-hidden="true">{c.ira.icono}</span>
-                    <span>{c.ira.ira !== null ? `${c.ira.ira}/100` : '—'}</span>
-                    <span className="font-sans text-[11px] font-semibold">{c.ira.etiqueta}</span>
+                    Zona inundable
                   </span>
                 </div>
 
@@ -528,16 +552,16 @@ export function PanelCuencas({
                   </div>
                 )}
 
-                {/* Resumen ciudadano de lluvia actual y acumulado 24 h */}
+                {/* Acumulados reales del modelo en la zona (sin puntaje inventado) */}
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-borde/60 pt-2 text-[11px] text-texto2">
                   <span className="font-mono tabular-nums">
-                    Actual:{' '}
-                    {c.metricas?.intensidad_mmh !== null && c.metricas?.intensidad_mmh !== undefined
-                      ? `${c.metricas.intensidad_mmh.toFixed(1)} mm/h`
-                      : '—'}{' '}
-                    · 24 h:{' '}
+                    24 h:{' '}
                     {c.metricas?.a24_mm !== null && c.metricas?.a24_mm !== undefined
                       ? `${c.metricas.a24_mm.toFixed(1)} mm`
+                      : '—'}{' '}
+                    · 3 días:{' '}
+                    {c.metricas?.a72_mm !== null && c.metricas?.a72_mm !== undefined
+                      ? `${c.metricas.a72_mm.toFixed(1)} mm`
                       : '—'}
                   </span>
                   <button
@@ -554,14 +578,15 @@ export function PanelCuencas({
 
                 {expandida && (
                   <div className="mt-2 rounded-lg border border-borde bg-superficie p-2.5 text-[11px] space-y-1.5">
-                    <p className="text-texto">{c.texto_claro}</p>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 font-mono text-texto2 tabular-nums">
+                    <p className="text-texto2">
+                      Referencia de cuenca ciega histórica. No existen sensores públicos de nivel de agua en esta calle; el modelo global estima la lluvia del distrito:
+                    </p>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 font-mono text-texto tabular-nums">
+                      <span>Ahora (modelo): {c.metricas?.intensidad_mmh !== null && c.metricas?.intensidad_mmh !== undefined ? `${c.metricas.intensidad_mmh.toFixed(1)} mm/h` : '—'}</span>
                       <span>Última hora: {c.metricas?.a1_mm ?? '—'} mm</span>
                       <span>Últimas 6 h: {c.metricas?.a6_mm ?? '—'} mm</span>
                       <span>Últimas 24 h: {c.metricas?.a24_mm ?? '—'} mm</span>
                       <span>Últimos 3 días: {c.metricas?.a72_mm ?? '—'} mm</span>
-                      <span>Puntaje lluvia: {c.ira.base ?? '—'}/100</span>
-                      <span>Piso por agua previa: {c.ira.piso ?? '—'}/100</span>
                     </div>
                   </div>
                 )}

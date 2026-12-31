@@ -57,25 +57,14 @@ export function LeyendaMapa({ capas, radar, satelite }: LeyendaMapaProps) {
         <div className="border-t border-borde px-3 py-2.5 space-y-2.5 text-[11px]">
           {cuencasActivas && (
             <div className="space-y-1">
-              <p className="font-semibold text-texto">Zonas inundables (riesgo 0–100)</p>
-              <div className="grid grid-cols-2 gap-1 text-[10px]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-bajo shrink-0" />
-                  <span>✓ Bajo (0–24)</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-moderado shrink-0" />
-                  <span>! Moderado (25–49)</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-alto shrink-0" />
-                  <span>▲ Alto (50–74)</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-critico shrink-0" />
-                  <span>■ Crítico (75–100)</span>
-                </span>
+              <p className="font-semibold text-texto">Zonas inundables (referencia histórica)</p>
+              <div className="flex items-center gap-1.5 text-[10px] text-texto">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B] shrink-0" />
+                <span>15 cuencas ciegas conocidas en Piura</span>
               </div>
+              <p className="text-[10px] text-texto2/85 leading-tight">
+                Referencia geográfica donde suele empozarse el agua; no cuentan con sensor de nivel en vivo.
+              </p>
             </div>
           )}
 

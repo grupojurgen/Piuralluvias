@@ -9,7 +9,6 @@ import type {
   CuencaEvaluada,
   CuencasGeoJSON,
   EvaluacionRuta,
-  NivelIRA,
   PuntoGrillaEstado,
   RadarPayload,
   ReporteCiudadano,
@@ -28,13 +27,7 @@ maplibregl.setWorkerUrl('/maplibre-gl-csp-worker.js');
 const CUENCAS_BASE = cuencasRaw as CuencasGeoJSON;
 const RUTAS_BASE = rutasRaw as RutasGeoJSON;
 
-const COLOR_NIVEL: Record<NivelIRA, string> = {
-  bajo: '#34D399',
-  moderado: '#FACC15',
-  alto: '#FB923C',
-  critico: '#F43F5E',
-  sin_datos: '#94A3B8',
-};
+const COLOR_CUENCA_REFERENCIA = '#F59E0B';
 
 export interface CapasVisibles {
   radar: boolean;
@@ -223,12 +216,9 @@ export function MapaBase({
         cluster: true,
         clusterMaxZoom: 12,
         clusterRadius: 42,
-        clusterProperties: {
-          max_ira: ['max', ['get', 'ira_num']],
-        },
       });
 
-      // Círculos de agrupación coloreados por el peor riesgo dentro del grupo
+      // Círculos de agrupación de zonas inundables de referencia histórica
       map.addLayer({
         id: 'cuencas-clusters',
         type: 'circle',
@@ -236,19 +226,7 @@ export function MapaBase({
         filter: ['has', 'point_count'],
         paint: {
           'circle-radius': ['step', ['get', 'point_count'], 16, 5, 19, 10, 22],
-          'circle-color': [
-            'step',
-            ['get', 'max_ira'],
-            '#94A3B8',
-            0,
-            '#34D399',
-            25,
-            '#FACC15',
-            50,
-            '#FB923C',
-            75,
-            '#F43F5E',
-          ],
+          'circle-color': COLOR_CUENCA_REFERENCIA,
           'circle-stroke-color': '#0B1220',
           'circle-stroke-width': 3,
         },
@@ -285,7 +263,7 @@ export function MapaBase({
         },
       });
 
-      // Etiquetas individuales escalonadas (minzoom 12.6 + anti-colisión + prioridad por riesgo)
+      // Etiquetas individuales escalonadas (minzoom 12.6 + anti-colisión)
       map.addLayer({
         id: 'cuencas-puntos-etiqueta',
         type: 'symbol',
@@ -293,8 +271,7 @@ export function MapaBase({
         filter: ['!', ['has', 'point_count']],
         minzoom: 12.6,
         layout: {
-          'symbol-sort-key': ['*', -1, ['get', 'ira_num']],
-          'text-field': ['concat', ['get', 'icono'], ' ', ['get', 'nombre']],
+          'text-field': ['get', 'nombre'],
           'text-size': 11.5,
           'text-offset': [0, 1.35],
           'text-anchor': 'top',
@@ -715,8 +692,7 @@ export function MapaBase({
     for (const f of CUENCAS_BASE.features) {
       if (!f.geometry) continue;
       const ev = evalPorId.get(f.properties.id);
-      const nivel: NivelIRA = ev?.ira.nivel ?? 'sin_datos';
-      const color = COLOR_NIVEL[nivel];
+      const color = COLOR_CUENCA_REFERENCIA;
       const seleccionada = f.properties.id === cuencaSeleccionadaId;
 
       if (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon') {
