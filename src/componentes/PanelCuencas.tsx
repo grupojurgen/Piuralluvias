@@ -186,17 +186,6 @@ export function PanelCuencas({
     return lista.filter((c) => c.distrito === distValido);
   }, [valor?.cuencas, distrito]);
 
-  if (cargando && !snapshot) {
-    return (
-      <div className="space-y-3 p-3" aria-busy="true">
-        <div className="h-24 animate-pulse rounded-xl bg-fondo border border-borde" />
-        <div className="h-14 animate-pulse rounded-xl bg-fondo border border-borde" />
-        <div className="h-14 animate-pulse rounded-xl bg-fondo border border-borde" />
-        <p className="text-center text-xs text-texto2">Consultando datos meteorológicos en vivo...</p>
-      </div>
-    );
-  }
-
   // Resumen específico para el distrito activo elegido en la barra superior / URL
   const resumenDistrito = useMemo(() => {
     if (!valor) return null;
@@ -255,6 +244,17 @@ export function PanelCuencas({
       texto_claro: textoLocal,
     };
   }, [valor, distritoActivo, contrato?.estado, contrato?.hora_dato_utc, hayConfirmacionSuelo]);
+
+  if (cargando && !snapshot) {
+    return (
+      <div className="space-y-3 p-3" aria-busy="true">
+        <div className="h-24 animate-pulse rounded-xl bg-fondo border border-borde" />
+        <div className="h-14 animate-pulse rounded-xl bg-fondo border border-borde" />
+        <div className="h-14 animate-pulse rounded-xl bg-fondo border border-borde" />
+        <p className="text-center text-xs text-texto2">Consultando datos meteorológicos en vivo...</p>
+      </div>
+    );
+  }
 
   const estiloPeor = ESTILO_NIVEL[resumenDistrito?.ira.nivel ?? 'sin_datos'];
   const iconoPeor = resumenDistrito?.ira.icono ?? '?';
