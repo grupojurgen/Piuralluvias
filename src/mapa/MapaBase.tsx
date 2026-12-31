@@ -62,6 +62,7 @@ interface MapaBaseProps {
   indiceCuadroRadar: number;
   indiceCuadroIr: number;
   cuencaSeleccionadaId: string | null;
+  distritoEnfocado: { id: string; lat: number; lon: number } | null;
   modoSeleccionMapa: ModoSeleccionMapa;
   ubicacionSeleccionada: { lat: number; lon: number } | null;
   ubicacionEtaManual: { lat: number; lon: number } | null;
@@ -84,6 +85,7 @@ export function MapaBase({
   indiceCuadroRadar,
   indiceCuadroIr,
   cuencaSeleccionadaId,
+  distritoEnfocado,
   modoSeleccionMapa,
   ubicacionSeleccionada,
   ubicacionEtaManual,
@@ -767,6 +769,17 @@ export function MapaBase({
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
     }
   }, [cuencas, capas.cuencas, cuencaSeleccionadaId, mapaListo]);
+
+  // Centrar mapa cuando el usuario cambia de distrito en la barra superior o abre ?distrito=...
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!map || !mapaListo || !distritoEnfocado) return;
+    map.flyTo({
+      center: [distritoEnfocado.lon, distritoEnfocado.lat],
+      zoom: distritoEnfocado.id === 'piura_centro' ? 11.8 : 11.4,
+      duration: 650,
+    });
+  }, [distritoEnfocado, mapaListo]);
 
   // Centrar mapa cuando el usuario selecciona una cuenca desde la lista
   useEffect(() => {

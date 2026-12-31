@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -13,6 +13,8 @@ import { ETIQUETAS_SARE } from '../../shared/constantes.ts';
 import { filtroCuencasSchema } from '../../shared/esquemas.ts';
 import { calcularEdadMinutos, distanciaKm, formatearHoraDual } from '../../shared/geo.ts';
 import { calcularETA } from '../../shared/reglas/eta.ts';
+import { calcularIRA } from '../../shared/reglas/ira.ts';
+import { traducirEstado } from '../../shared/reglas/textos.ts';
 import type {
   CuencaEvaluada,
   NivelIRA,
@@ -21,15 +23,18 @@ import type {
   SnapshotPayload,
 } from '../../shared/tipos.ts';
 import type { UbicacionUsuario } from '../hooks/useGeolocalizacion.ts';
+import type { DistritoOpcion } from '../lib/distritos.ts';
 
 interface PanelCuencasProps {
   snapshot: SnapshotPayload | null;
   cargando: boolean;
   error: string | null;
   reportes: ReporteCiudadano[];
+  distritoActivo: DistritoOpcion;
   cuencaSeleccionadaId: string | null;
   eligiendoPuntoEta: boolean;
   onSeleccionarCuenca: (id: string) => void;
+  onCambiarDistrito: (id: string) => void;
   onReintentar: () => void;
   ubicacionUsuario: UbicacionUsuario | null;
   cargandoGeo: boolean;
@@ -72,9 +77,11 @@ export function PanelCuencas({
   cargando,
   error,
   reportes,
+  distritoActivo,
   cuencaSeleccionadaId,
   eligiendoPuntoEta,
   onSeleccionarCuenca,
+  onCambiarDistrito,
   onReintentar,
   ubicacionUsuario,
   cargandoGeo,
@@ -83,9 +90,17 @@ export function PanelCuencas({
   onElegirUbicacionManual,
   onToggleElegirEnMapa,
 }: PanelCuencasProps) {
-  const [distrito, setDistrito] = useState<'todos' | 'Piura' | 'Castilla' | '26 de Octubre'>('todos');
+  const [distritoFiltroOverride, setDistritoFiltroOverride] = useState<
+    'todos' | 'Piura' | 'Castilla' | '26 de Octubre' | null
+  >(null);
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
   const [selectorManualAbierto, setSelectorManualAbierto] = useState(false);
+
+  useEffect(() => {
+    setDistritoFiltroOverride(null);
+  }, [distritoActivo.id]);
+
+  const distrito = distritoFiltroOverride ?? distritoActivo.distritoCuencas;
 
   const contrato = snapshot?.contrato;
   const valor = contrato?.valor;
@@ -182,22 +197,71 @@ export function PanelCuencas({
     );
   }
 
-  const resumen = valor?.resumen_piura;
-  const estiloPeor = ESTILO_NIVEL[resumen?.peor_nivel ?? 'sin_datos'];
-  const iconoPeor =
-    resumen?.peor_nivel === 'bajo'
-      ? '✓'
-      : resumen?.peor_nivel === 'moderado'
-        ? '!'
-        : resumen?.peor_nivel === 'alto'
-          ? '▲'
-          : resumen?.peor_nivel === 'critico'
-            ? '■'
-            : '?';
+  // Resumen específico para el distrito activo elegido en la barra superior / URL
+  const resumenDistrito = useMemo(() => {
+    if (!valor) return null;
+    const caducado = contrato?.estado === 'SIN_DATOS';
+    const punto = valor.puntos_principales.find((p) => p.id === distritoActivo.id) ?? valor.puntos_principales[0];
+    if (!punto) return null;
+
+    const todasLasCeldas = [
+      ...valor.celdas_auxiliares,
+      ...valor.puntos_principales.map((p) => ({
+        id: `MAIN-${p.id}`,
+        lat: p.lat,
+        lon: p.lon,
+        intensidad_mmh: p.metricas.intensidad_mmh,
+        viento_700hpa_kmh: p.metricas.viento_700hpa_kmh,
+        viento_700hpa_dir: p.metricas.viento_700hpa_dir,
+      })),
+    ];
+
+    const etaLocal = calcularETA({
+      destinoLat: punto.lat,
+      destinoLon: punto.lon,
+      intensidadActualDestino: punto.metricas.intensidad_mmh,
+      primeraHoraPronosticoMin: punto.metricas.primera_hora_pronostico_min,
+      celdas: todasLasCeldas,
+      datosCaducados: caducado,
+      confirmadoEnSuelo: hayConfirmacionSuelo,
+    });
+
+    const iraLocal = calcularIRA({
+      intensidad_mmh: punto.metricas.intensidad_mmh,
+      a1_mm: punto.metricas.a1_mm,
+      a6_mm: punto.metricas.a6_mm,
+      a24_mm: punto.metricas.a24_mm,
+      a72_mm: punto.metricas.a72_mm,
+      sare_estado: 'por_verificar',
+      datos_caducados: caducado,
+    });
+
+    const textoLocal = traducirEstado({
+      zona: distritoActivo.nombre,
+      nivel: iraLocal.nivel,
+      intensidad_mmh: caducado ? null : punto.metricas.intensidad_mmh,
+      eta: etaLocal,
+      hora_texto: formatearHoraDual(contrato?.hora_dato_utc ?? null),
+      confirmado_en_suelo: hayConfirmacionSuelo,
+    });
+
+    return {
+      nombre: distritoActivo.nombre,
+      intensidad_mmh: caducado ? null : punto.metricas.intensidad_mmh,
+      a24_mm: caducado ? null : punto.metricas.a24_mm,
+      a72_mm: caducado ? null : punto.metricas.a72_mm,
+      ira: iraLocal,
+      eta: etaLocal,
+      texto_claro: textoLocal,
+    };
+  }, [valor, distritoActivo, contrato?.estado, contrato?.hora_dato_utc, hayConfirmacionSuelo]);
+
+  const estiloPeor = ESTILO_NIVEL[resumenDistrito?.ira.nivel ?? 'sin_datos'];
+  const iconoPeor = resumenDistrito?.ira.icono ?? '?';
 
   return (
     <div className="space-y-3 p-3">
-      {/* Tarjeta principal en lenguaje claro ciudadano */}
+      {/* Tarjeta principal enfocada en el distrito seleccionado */}
       <section
         aria-live="polite"
         className={`rounded-xl border bg-fondo p-3.5 space-y-2.5 ${estiloPeor.borde}`}
@@ -205,39 +269,46 @@ export function PanelCuencas({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-texto2 font-medium">
-              Situación actual en Piura
+              Situación actual en {distritoActivo.nombre}
             </p>
             <div className="mt-1 flex items-baseline gap-2 flex-wrap">
               <span className="font-mono text-2xl font-bold tabular-nums text-texto">
-                {resumen?.max_intensidad_mmh !== null && resumen?.max_intensidad_mmh !== undefined
-                  ? `${resumen.max_intensidad_mmh.toFixed(1)} mm/h`
+                {resumenDistrito?.intensidad_mmh !== null && resumenDistrito?.intensidad_mmh !== undefined
+                  ? `${resumenDistrito.intensidad_mmh.toFixed(1)} mm/h`
                   : '—'}
               </span>
               <span className="text-xs text-texto2">
-                {contrato?.estado === 'SIN_DATOS' || resumen?.max_intensidad_mmh === null || resumen?.max_intensidad_mmh === undefined
+                {contrato?.estado === 'SIN_DATOS' ||
+                resumenDistrito?.intensidad_mmh === null ||
+                resumenDistrito?.intensidad_mmh === undefined
                   ? 'Sin datos recientes'
-                  : resumen.max_intensidad_mmh < 0.5
+                  : resumenDistrito.intensidad_mmh < 0.5
                     ? 'Sin lluvia relevante según modelo'
-                    : resumen.max_intensidad_mmh <= 2.5
+                    : resumenDistrito.intensidad_mmh <= 2.5
                       ? 'Posible lluvia ligera (estimación del modelo)'
                       : 'Lluvia moderada estimada por modelo'}
               </span>
             </div>
+            {resumenDistrito && resumenDistrito.a24_mm !== null && resumenDistrito.a72_mm !== null && (
+              <p className="mt-1 font-mono text-[11px] text-texto2 tabular-nums">
+                Acumulado 24 h: {resumenDistrito.a24_mm.toFixed(1)} mm · 3 días: {resumenDistrito.a72_mm.toFixed(1)} mm
+              </p>
+            )}
           </div>
 
           <span
-            title="Riesgo de aniego de 0 a 100: combina lluvia actual, agua acumulada en 3 días y drenaje de la zona"
+            title="Riesgo de aniego de 0 a 100: combina lluvia actual y agua acumulada en 3 días"
             className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs font-bold tabular-nums cursor-help ${estiloPeor.pill}`}
           >
             <span>{iconoPeor}</span>
             <span>
-              Riesgo {resumen?.peor_ira !== null && resumen?.peor_ira !== undefined ? `${resumen.peor_ira}/100` : '—'}
+              Riesgo {resumenDistrito?.ira.ira !== null && resumenDistrito?.ira.ira !== undefined ? `${resumenDistrito.ira.ira}/100` : '—'}
             </span>
           </span>
         </div>
 
         <p className="text-sm leading-snug text-texto">
-          {resumen?.texto_claro ??
+          {resumenDistrito?.texto_claro ??
             'No hay datos recientes. No asumas que no llueve; mira la calle y los canales oficiales.'}
         </p>
 
@@ -310,7 +381,8 @@ export function PanelCuencas({
             </div>
           ) : (
             <p className="text-xs text-texto2">
-              Piura Centro: <span className="text-texto">{resumen?.eta_centro.mensaje ?? 'Sin datos.'}</span>
+              {distritoActivo.nombre}:{' '}
+              <span className="text-texto">{resumenDistrito?.eta.mensaje ?? 'Sin datos.'}</span>
             </p>
           )}
 
@@ -330,6 +402,7 @@ export function PanelCuencas({
                     key={p.id}
                     type="button"
                     onClick={() => {
+                      onCambiarDistrito(p.id);
                       onElegirUbicacionManual(p.lat, p.lon, p.nombre);
                       setSelectorManualAbierto(false);
                     }}
@@ -380,7 +453,9 @@ export function PanelCuencas({
           aria-label="Filtrar zonas por distrito"
           value={distrito}
           onChange={(e) =>
-            setDistrito(e.target.value as 'todos' | 'Piura' | 'Castilla' | '26 de Octubre')
+            setDistritoFiltroOverride(
+              e.target.value as 'todos' | 'Piura' | 'Castilla' | '26 de Octubre'
+            )
           }
           className="rounded-lg border border-borde bg-fondo px-2 py-1.5 text-xs text-texto focus:border-acento focus:outline-none"
         >

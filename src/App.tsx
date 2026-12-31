@@ -26,6 +26,11 @@ import { useRadar } from './hooks/useRadar.ts';
 import { useReportes } from './hooks/useReportes.ts';
 import { useSatelite } from './hooks/useSatelite.ts';
 import { useSnapshot } from './hooks/useSnapshot.ts';
+import {
+  construirUrlDistrito,
+  leerDistritoDesdeUrl,
+  obtenerDistritoPorId,
+} from './lib/distritos.ts';
 import { MapaBase, type CapasVisibles, type ModoSeleccionMapa } from './mapa/MapaBase.tsx';
 
 const RUTAS_GEO = rutasRaw as RutasGeoJSON;
@@ -37,6 +42,9 @@ export function App() {
   const reportesHook = useReportes();
   const geoHook = useGeolocalizacion();
 
+  const [distritoActivoId, setDistritoActivoId] = useState<string>(
+    () => leerDistritoDesdeUrl(window.location.search).id
+  );
   const [pestana, setPestana] = useState<'cuencas' | 'rutas'>('cuencas');
   const [panelEscritorioAbierto, setPanelEscritorioAbierto] = useState(true);
   const [hojaMovilExpandida, setHojaMovilExpandida] = useState(false);
@@ -74,6 +82,26 @@ export function App() {
     lat: CENTRO_PIURA.lat,
     lon: CENTRO_PIURA.lon,
   });
+
+  const distritoActivo = useMemo(
+    () => obtenerDistritoPorId(distritoActivoId),
+    [distritoActivoId]
+  );
+
+  // Sincronizar URL compartible (?distrito=...) y título de pestaña al cambiar distrito
+  useEffect(() => {
+    const nuevaUrl = construirUrlDistrito(distritoActivo);
+    window.history.replaceState(null, '', nuevaUrl);
+    document.title =
+      distritoActivo.id === 'piura_centro'
+        ? 'Piura Lluvias — Monitor de Lluvias y Aniegos'
+        : `${distritoActivo.nombre} — Piura Lluvias`;
+  }, [distritoActivo]);
+
+  const cambiarDistrito = useCallback((id: string) => {
+    setDistritoActivoId(id);
+    setCuencaSeleccionadaId(null);
+  }, []);
 
   const cuadrosRadar = radarHook.datos?.contrato.valor?.cuadros_pasados ?? [];
   const tiemposIr = sateliteHook.datos?.contrato.valor?.ir.tiempos_disponibles ?? [];
@@ -202,6 +230,8 @@ export function App() {
         satelite={sateliteHook.datos}
         cargando={snapshotHook.cargando || radarHook.cargando || sateliteHook.cargando}
         sinConexion={snapshotHook.sinConexion}
+        distritoActivo={distritoActivo}
+        onCambiarDistrito={cambiarDistrito}
         onReintentarTodo={reintentarTodo}
         onToggleCapas={() => setCapasAbierto((v) => !v)}
         capasAbierto={capasAbierto}
@@ -251,9 +281,11 @@ export function App() {
                 cargando={snapshotHook.cargando}
                 error={snapshotHook.error}
                 reportes={reportesLista}
+                distritoActivo={distritoActivo}
                 cuencaSeleccionadaId={cuencaSeleccionadaId}
                 eligiendoPuntoEta={eligiendoPuntoEta}
                 onSeleccionarCuenca={setCuencaSeleccionadaId}
+                onCambiarDistrito={cambiarDistrito}
                 onReintentar={() => void snapshotHook.reintentar()}
                 ubicacionUsuario={geoHook.ubicacion}
                 cargandoGeo={geoHook.cargando}
@@ -308,6 +340,11 @@ export function App() {
             indiceCuadroRadar={indiceRadar}
             indiceCuadroIr={indiceIr}
             cuencaSeleccionadaId={cuencaSeleccionadaId}
+            distritoEnfocado={{
+              id: distritoActivo.id,
+              lat: distritoActivo.lat,
+              lon: distritoActivo.lon,
+            }}
             modoSeleccionMapa={modoSeleccionMapa}
             ubicacionSeleccionada={coordReporte}
             ubicacionEtaManual={
@@ -423,7 +460,9 @@ export function App() {
                   ? `${resumen.max_intensidad_mmh.toFixed(1)} mm/h`
                   : 'Sin datos'}
               </span>
-              <span className="text-[11px] text-texto2">· 15 zonas · 3 rutas</span>
+              <span className="text-[11px] text-texto2 truncate">
+                · {distritoActivo.nombre} · 15 zonas
+              </span>
             </div>
             <p className="mt-1 truncate text-xs text-texto">
               {resumen?.texto_claro ?? 'Consultando datos meteorológicos en vivo...'}
@@ -470,12 +509,14 @@ export function App() {
                   cargando={snapshotHook.cargando}
                   error={snapshotHook.error}
                   reportes={reportesLista}
+                  distritoActivo={distritoActivo}
                   cuencaSeleccionadaId={cuencaSeleccionadaId}
                   eligiendoPuntoEta={eligiendoPuntoEta}
                   onSeleccionarCuenca={(id) => {
                     setCuencaSeleccionadaId(id);
                     setHojaMovilExpandida(false);
                   }}
+                  onCambiarDistrito={cambiarDistrito}
                   onReintentar={() => void snapshotHook.reintentar()}
                   ubicacionUsuario={geoHook.ubicacion}
                   cargandoGeo={geoHook.cargando}
