@@ -10,6 +10,7 @@ import type {
   CuencaEvaluada,
   CuencasGeoJSON,
   EvaluacionRuta,
+  MallaVientoPeru,
   PuntoGrillaEstado,
   RadarPayload,
   ReporteCiudadano,
@@ -57,7 +58,7 @@ interface MapaBaseProps {
   cuencas: CuencaEvaluada[];
   puntosModelo: PuntoGrillaEstado[];
   puntoExternoPeru: PuntoGrillaEstado | null;
-  vientoActivo: { velocidadKmh: number | null; dirOrigenGrados: number | null };
+  mallaViento: MallaVientoPeru | null;
   horaDatoModeloUtc: string | null;
   radar: RadarPayload | null;
   satelite: SatelitePayload | null;
@@ -73,6 +74,7 @@ interface MapaBaseProps {
   ubicacionEtaManual: { lat: number; lon: number } | null;
   onSeleccionarCuenca: (id: string) => void;
   onElegirCoordenadaMapa: (lat: number, lon: number) => void;
+  onCambioCentroMapa: (lat: number, lon: number, bearing: number) => void;
   onConfirmarReporte: (id: string) => Promise<{ ok: boolean; mensaje?: string }>;
   onErrorTesela: (mensaje: string | null) => void;
 }
@@ -82,7 +84,7 @@ export function MapaBase({
   cuencas,
   puntosModelo,
   puntoExternoPeru,
-  vientoActivo,
+  mallaViento,
   horaDatoModeloUtc,
   radar,
   satelite,
@@ -98,6 +100,7 @@ export function MapaBase({
   ubicacionEtaManual,
   onSeleccionarCuenca,
   onElegirCoordenadaMapa,
+  onCambioCentroMapa,
   onConfirmarReporte,
   onErrorTesela,
 }: MapaBaseProps) {
@@ -111,7 +114,6 @@ export function MapaBase({
 
   const [mapaListo, setMapaListo] = useState(false);
   const [errorWebgl, setErrorWebgl] = useState<string | null>(null);
-  const [bearingMapa, setBearingMapa] = useState(0);
 
   const todosLosPuntosModelo = puntoExternoPeru
     ? [...puntosModelo.filter((p) => p.id !== puntoExternoPeru.id), puntoExternoPeru]
@@ -125,6 +127,7 @@ export function MapaBase({
   const modoSelRef = useRef(modoSeleccionMapa);
   const onSelCuencaRef = useRef(onSeleccionarCuenca);
   const onElegirCoordRef = useRef(onElegirCoordenadaMapa);
+  const onCambioCentroRef = useRef(onCambioCentroMapa);
   const onConfirmarRef = useRef(onConfirmarReporte);
 
   cuencasRef.current = cuencas;
@@ -135,6 +138,7 @@ export function MapaBase({
   modoSelRef.current = modoSeleccionMapa;
   onSelCuencaRef.current = onSeleccionarCuenca;
   onElegirCoordRef.current = onElegirCoordenadaMapa;
+  onCambioCentroRef.current = onCambioCentroMapa;
   onConfirmarRef.current = onConfirmarReporte;
 
   useEffect(() => {
@@ -474,10 +478,15 @@ export function MapaBase({
         }
       });
 
-      map.on('rotate', () => {
-        setBearingMapa(Math.round(map.getBearing()));
-      });
+      const emitirCentro = () => {
+        const c = map.getCenter();
+        onCambioCentroRef.current(c.lat, c.lng, Math.round(map.getBearing()));
+      };
 
+      map.on('moveend', emitirCentro);
+      map.on('rotateend', emitirCentro);
+
+      emitirCentro();
       setMapaListo(true);
     });
 
@@ -959,9 +968,9 @@ export function MapaBase({
       />
       <CapaFlujoNubes
         visible={capas.flujoNubes}
-        velocidadKmh={vientoActivo.velocidadKmh}
-        dirOrigenGrados={vientoActivo.dirOrigenGrados}
-        bearingMapaGrados={bearingMapa}
+        mapa={mapaRef.current}
+        mapaListo={mapaListo}
+        malla={mallaViento}
       />
       {modoSeleccionMapa && (
         <div className="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 z-20 rounded-full border border-acento bg-superficie/95 px-4 py-1.5 text-xs font-medium text-acento shadow-lg text-center max-w-[90vw]">

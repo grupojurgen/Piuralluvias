@@ -193,6 +193,33 @@ export interface PuntoPeruPayload {
   }>;
 }
 
+export interface NodoMallaViento {
+  lat: number;
+  lon: number;
+  /** Componente zonal hacia el Este (km/h): +Este, -Oeste */
+  u_kmh: number | null;
+  /** Componente meridional hacia el Norte (km/h): +Norte, -Sur */
+  v_kmh: number | null;
+  velocidad_kmh: number | null;
+  desde_grados: number | null;
+  hacia_grados: number | null;
+}
+
+export interface MallaVientoPeru {
+  lat_min: number;
+  lat_max: number;
+  lon_min: number;
+  lon_max: number;
+  filas: number;
+  columnas: number;
+  /** Arreglo plano de `filas * columnas` nodos ordenados por fila (sur->norte) y columna (oeste->este). */
+  nodos: NodoMallaViento[];
+}
+
+export interface MallaVientoPayload {
+  contrato: ContratoDato<MallaVientoPeru>;
+}
+
 export type EstadoCoberturaRadar = 'CUBIERTO' | 'PARCIAL' | 'SIN_COBERTURA' | 'DESCONOCIDA';
 
 export interface CuadroRadar {

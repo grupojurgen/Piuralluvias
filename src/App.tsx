@@ -17,7 +17,11 @@ import rutasRaw from '../data/rutas.geojson';
 import { CARTEL_SIN_COBERTURA_RADAR, CENTRO_PIURA } from '../shared/constantes.ts';
 import { evaluarRuta } from '../shared/reglas/eta.ts';
 import { clasificarIntensidadLluvia } from '../shared/reglas/lluvia.ts';
-import { describirMovimientoNubes } from '../shared/reglas/viento.ts';
+import {
+  describirMovimientoNubes,
+  interpolarMallaBilineal,
+  vectorUVAMovimientoNubes,
+} from '../shared/reglas/viento.ts';
 import type { PuntoGrillaEstado, RutasGeoJSON } from '../shared/tipos.ts';
 import { AvisoNoOficial } from './componentes/AvisoNoOficial.tsx';
 import { BarraSuperior } from './componentes/BarraSuperior.tsx';
@@ -28,6 +32,7 @@ import { ModoRuta } from './componentes/ModoRuta.tsx';
 import { PanelCapas } from './componentes/PanelCapas.tsx';
 import { PanelCuencas } from './componentes/PanelCuencas.tsx';
 import { useGeolocalizacion, type UbicacionUsuario } from './hooks/useGeolocalizacion.ts';
+import { useMallaViento } from './hooks/useMallaViento.ts';
 import { usePuntoPeru } from './hooks/usePuntoPeru.ts';
 import { useRadar } from './hooks/useRadar.ts';
 import { useReportes } from './hooks/useReportes.ts';
@@ -55,11 +60,16 @@ export function App() {
   const radarHook = useRadar();
   const sateliteHook = useSatelite();
   const reportesHook = useReportes();
+  const mallaVientoHook = useMallaViento();
   const geoHook = useGeolocalizacion();
 
   const [distritoActivoId, setDistritoActivoId] = useState<string>(
     () => leerDistritoDesdeUrl(window.location.search).id
   );
+  const [centroMapa, setCentroMapa] = useState<{ lat: number; lon: number; bearing: number }>(() => {
+    const inicial = leerDistritoDesdeUrl(window.location.search);
+    return { lat: inicial.lat, lon: inicial.lon, bearing: 0 };
+  });
   const [focoPersonalizado, setFocoPersonalizado] = useState<UbicacionUsuario | null>(null);
   const [vueloObjetivo, setVueloObjetivo] = useState<VueloMapaObjetivo | null>(() => {
     const inicial = leerDistritoDesdeUrl(window.location.search);
@@ -283,8 +293,9 @@ export function App() {
     void radarHook.reintentar();
     void sateliteHook.reintentar();
     void reportesHook.reintentar();
+    void mallaVientoHook.reintentar();
     puntoPeruHook.reintentar();
-  }, [snapshotHook, radarHook, sateliteHook, reportesHook, puntoPeruHook]);
+  }, [snapshotHook, radarHook, sateliteHook, reportesHook, mallaVientoHook, puntoPeruHook]);
 
   const cambiarCapa = useCallback((clave: keyof CapasVisibles, valor: boolean) => {
     setCapas((prev) => ({ ...prev, [clave]: valor }));
@@ -364,14 +375,43 @@ export function App() {
     };
   }, [puntoPeruHook.datos, focoPersonalizado, distritoActivo.id, etiquetaUbicacionActiva]);
 
-  const movimientoNubes = useMemo(
-    () =>
-      describirMovimientoNubes(
-        metricasActivas?.viento_700hpa_kmh,
-        metricasActivas?.viento_700hpa_dir
-      ),
-    [metricasActivas?.viento_700hpa_kmh, metricasActivas?.viento_700hpa_dir]
-  );
+  const mallaViento = mallaVientoHook.datos?.contrato.valor ?? null;
+  const errorMallaViento = mallaVientoHook.datos?.contrato.estado === 'ERROR' || Boolean(mallaVientoHook.error);
+
+  const manejarCambioCentroMapa = useCallback((lat: number, lon: number, bearing: number) => {
+    setCentroMapa({ lat, lon, bearing });
+  }, []);
+
+  // Indicador dinámico en tiempo real al arrastrar el mapa (0 llamadas de red):
+  // interpola bilinealmente (u, v) en el centro actual del mapa sobre la malla 2D de 48 nodos.
+  const movimientoNubes = useMemo(() => {
+    if (mallaViento) {
+      const uvCentro = interpolarMallaBilineal(mallaViento, centroMapa.lat, centroMapa.lon);
+      if (uvCentro) {
+        return vectorUVAMovimientoNubes(uvCentro.u, uvCentro.v);
+      }
+      return {
+        disponible: false,
+        estacionario: false,
+        velocidad_kmh: null,
+        desde_grados: null,
+        hacia_grados: null,
+        cardinal: null,
+        abrev: null,
+        texto: 'Fuera de la malla de viento del Perú',
+      };
+    }
+    return describirMovimientoNubes(
+      metricasActivas?.viento_700hpa_kmh,
+      metricasActivas?.viento_700hpa_dir
+    );
+  }, [
+    mallaViento,
+    centroMapa.lat,
+    centroMapa.lon,
+    metricasActivas?.viento_700hpa_kmh,
+    metricasActivas?.viento_700hpa_dir,
+  ]);
 
   const catLluviaMovil = clasificarIntensidadLluvia(metricasActivas?.intensidad_mmh);
   const reportesLista = reportesHook.datos?.reportes ?? [];
@@ -507,10 +547,7 @@ export function App() {
             cuencas={snapshotHook.datos?.contrato.valor?.cuencas ?? []}
             puntosModelo={snapshotHook.datos?.contrato.valor?.puntos_principales ?? []}
             puntoExternoPeru={puntoExternoMapa}
-            vientoActivo={{
-              velocidadKmh: metricasActivas?.viento_700hpa_kmh ?? null,
-              dirOrigenGrados: metricasActivas?.viento_700hpa_dir ?? null,
-            }}
+            mallaViento={mallaViento}
             horaDatoModeloUtc={
               puntoPeruHook.datos?.contrato.hora_dato_utc ??
               snapshotHook.datos?.contrato.hora_dato_utc ??
@@ -534,31 +571,41 @@ export function App() {
             }
             onSeleccionarCuenca={setCuencaSeleccionadaId}
             onElegirCoordenadaMapa={manejarClicCoordenadaMapa}
+            onCambioCentroMapa={manejarCambioCentroMapa}
             onConfirmarReporte={(id) => reportesHook.confirmarReporte(id)}
             onErrorTesela={setErrorTesela}
           />
 
           {/* Columna superior izquierda sin colisiones (respeta controles de zoom a la derecha) */}
           <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 lg:left-10 lg:max-w-lg z-10 flex flex-col items-start gap-1.5">
-            {/* 1. Indicador compacto de dirección y movimiento de nubes (700 hPa invertido) */}
+            {/* 1. Indicador dinámico de dirección y movimiento de nubes (interpolado en el centro del mapa) */}
             {movimientoNubes.disponible && (
               <div
                 role="status"
-                title="Dirección hacia donde viajan las nubes en altura (~3 km, viento a 700 hPa)"
+                title="Dirección interpolada en el centro actual del mapa (malla 2D real de 48 puntos a 700 hPa)"
                 className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-acento/45 bg-superficie/95 px-3 py-1 text-[11px] sm:text-xs font-medium text-texto shadow-lg backdrop-blur"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acento/20 text-acento transition-transform duration-500"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acento/20 text-acento transition-transform duration-300"
                   style={{
                     transform: movimientoNubes.estacionario
                       ? 'none'
-                      : `rotate(${movimientoNubes.hacia_grados ?? 0}deg)`,
+                      : `rotate(${(movimientoNubes.hacia_grados ?? 0) - centroMapa.bearing}deg)`,
                   }}
                 >
                   <ArrowUp className="h-3.5 w-3.5 stroke-[2.5]" />
                 </span>
                 <span className="truncate">{movimientoNubes.texto}</span>
+              </div>
+            )}
+
+            {capas.flujoNubes && errorMallaViento && !mallaViento && (
+              <div
+                role="status"
+                className="pointer-events-auto rounded-full border border-moderado/50 bg-superficie/95 px-3 py-1 text-[11px] text-moderado shadow-lg backdrop-blur"
+              >
+                Malla de viento en altura no disponible temporalmente (sin simular corrientes)
               </div>
             )}
 

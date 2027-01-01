@@ -100,6 +100,18 @@ export const openMeteoRespuestaSchema = z.union([
   z.array(openMeteoPuntoSchema),
 ]);
 
+export const openMeteoNodoVientoSchema = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  hourly: z.object({
+    time: z.array(z.number()),
+    wind_speed_700hPa: z.array(z.number().nullable()),
+    wind_direction_700hPa: z.array(z.number().nullable()),
+  }),
+});
+
+export const openMeteoMallaVientoRespuestaSchema = z.array(openMeteoNodoVientoSchema).min(1);
+
 export const rainViewerRespuestaSchema = z.object({
   version: z.string(),
   generated: z.number(),
