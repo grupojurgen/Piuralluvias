@@ -31,16 +31,21 @@ export function PanelCapas({
     subtitulo: string;
   }> = [
     {
-      clave: 'cuencas',
-      titulo: '15 Zonas inundables de Piura',
-      subtitulo: 'Riesgo de aniego (0–100) agrupado automáticamente según el zoom',
+      clave: 'flujoNubes',
+      titulo: 'Movimiento animado de nubes',
+      subtitulo: 'Líneas de flujo hacia donde viajan las nubes en altura (~3 km) en todo el Perú',
     },
     {
       clave: 'sateliteIr',
       titulo: 'Satélite NASA — Nubes en tiempo casi real',
       subtitulo: ir?.hora_dato_utc
-        ? `Altura y frío de nubes (cada 10 min) · ${formatearHoraDual(ir.hora_dato_utc)}`
-        : 'Respaldo satelital continuo de nubes cada 10 min',
+        ? `Cobertura todo el Perú (cada 10 min) · ${formatearHoraDual(ir.hora_dato_utc)}`
+        : 'Cobertura satelital continua de nubes en todo el Perú cada 10 min',
+    },
+    {
+      clave: 'cuencas',
+      titulo: '15 Zonas inundables de Piura',
+      subtitulo: 'Referencia histórica de cuencas ciegas agrupadas según el zoom',
     },
     {
       clave: 'sateliteImerg',
@@ -59,17 +64,17 @@ export function PanelCapas({
     },
     {
       clave: 'modelo',
-      titulo: 'Pronóstico por ciudad (9 localidades)',
+      titulo: 'Pronóstico por localidad (Piura)',
       subtitulo: 'Lluvia estimada en mm/h para Piura, Sullana, Paita, Chulucanas y más',
     },
     {
       clave: 'rutas',
-      titulo: 'Carreteras principales',
+      titulo: 'Carreteras principales (Piura)',
       subtitulo: 'Piura–Paita · Piura–Sullana · Piura–Chulucanas',
     },
     {
       clave: 'reportes',
-      titulo: 'Reportes de vecinos (últimas 2 h)',
+      titulo: 'Reportes de vecinos en Piura (últimas 2 h)',
       subtitulo: 'Borde naranja: por confirmar · Rojo sólido: confirmado por vecinos',
     },
   ];

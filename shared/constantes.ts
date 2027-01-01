@@ -12,6 +12,16 @@ export const BOUNDING_BOX_PIURA = {
   lonMax: -79.2,
 } as const;
 
+export const BOUNDING_BOX_PERU = {
+  latMin: -18.5,
+  latMax: 0.1,
+  lonMin: -81.5,
+  lonMax: -68.5,
+} as const;
+
+export const EXPLICACION_MMH =
+  '1 mm/h equivale a 1 litro de agua por cada metro cuadrado en 1 hora';
+
 export const UMBRAL_ANTIGUO_MIN = 20;
 export const UMBRAL_SIN_DATOS_MIN = 60;
 

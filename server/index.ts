@@ -3,6 +3,7 @@ import type { ServerEnv } from './env.js';
 import { cabecerasSeguridad, respuestaError, respuestaJson } from './lib/cabeceras.js';
 import { ipDesdeCloudflare } from './lib/origen.js';
 import { manejarConfirmarReporte } from './rutas/confirmar.js';
+import { manejarConsultarPuntoPeru } from './rutas/punto.js';
 import { obtenerRadar } from './rutas/radar.js';
 import { manejarCrearReporte, manejarListarReportes } from './rutas/reportes.js';
 import { manejarSalud } from './rutas/salud.js';
@@ -39,6 +40,10 @@ export async function manejarPeticionApi(
   if (path === '/api/snapshot' && request.method === 'GET') {
     const data = await obtenerSnapshot(env.METEO_KV, env.OPEN_METEO_API_KEY);
     return respuestaJson(data, 200, { cacheControl: 'public, max-age=60, s-maxage=120', esHttps });
+  }
+
+  if (path === '/api/punto' && request.method === 'GET') {
+    return manejarConsultarPuntoPeru(url, env, esHttps, ipCliente);
   }
 
   if (path === '/api/radar' && request.method === 'GET') {

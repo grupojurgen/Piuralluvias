@@ -3,8 +3,9 @@ import { Check, CloudRain, Layers, MapPin, RefreshCw, Share2, WifiOff } from 'lu
 import { calcularEdadMinutos, formatearHoraDual } from '../../shared/geo.ts';
 import type { EstadoDato, RadarPayload, SatelitePayload, SnapshotPayload } from '../../shared/tipos.ts';
 import {
+  CIUDADES_PERU,
   construirUrlDistrito,
-  DISTRITOS_DISPONIBLES,
+  DISTRITOS_PIURA,
   type DistritoOpcion,
 } from '../lib/distritos.ts';
 
@@ -97,7 +98,7 @@ export function BarraSuperior({
               Piura Lluvias
             </h1>
             <span className="hidden rounded bg-fondo px-1.5 py-0.5 font-mono text-[10px] text-texto2 border border-borde xl:inline">
-              Radio 100 km
+              {distritoActivo.esPiura ? 'Piura + Perú' : `Perú · ${distritoActivo.region}`}
             </span>
           </div>
           <p className="truncate font-mono text-[11px] text-texto2 tabular-nums">
@@ -111,16 +112,25 @@ export function BarraSuperior({
         <div className="inline-flex items-center rounded-lg border border-acento/50 bg-fondo pl-2 pr-1 py-0.5 min-h-[38px]">
           <MapPin className="h-3.5 w-3.5 text-acento shrink-0 mr-1" aria-hidden="true" />
           <select
-            aria-label="Elegir tu distrito"
+            aria-label="Elegir distrito de Piura o ciudad del Perú"
             value={distritoActivo.id}
             onChange={(e) => onCambiarDistrito(e.target.value)}
-            className="bg-fondo text-xs font-semibold text-texto focus:outline-none pr-1 cursor-pointer max-w-[140px] sm:max-w-none"
+            className="bg-fondo text-xs font-semibold text-texto focus:outline-none pr-1 cursor-pointer max-w-[138px] sm:max-w-none"
           >
-            {DISTRITOS_DISPONIBLES.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre}
-              </option>
-            ))}
+            <optgroup label="Región Piura (módulo completo)">
+              {DISTRITOS_PIURA.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nombre}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Otras ciudades del Perú">
+              {CIUDADES_PERU.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nombre}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 

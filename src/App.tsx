@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
+  ArrowLeft,
+  ArrowUp,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ChevronDown,
+  LocateFixed,
   MapPin,
   Plus,
   Route as RouteIcon,
+  X,
 } from 'lucide-react';
 import rutasRaw from '../data/rutas.geojson';
 import { CARTEL_SIN_COBERTURA_RADAR, CENTRO_PIURA } from '../shared/constantes.ts';
 import { evaluarRuta } from '../shared/reglas/eta.ts';
-import type { RutasGeoJSON } from '../shared/tipos.ts';
+import { clasificarIntensidadLluvia } from '../shared/reglas/lluvia.ts';
+import { describirMovimientoNubes } from '../shared/reglas/viento.ts';
+import type { PuntoGrillaEstado, RutasGeoJSON } from '../shared/tipos.ts';
 import { AvisoNoOficial } from './componentes/AvisoNoOficial.tsx';
 import { BarraSuperior } from './componentes/BarraSuperior.tsx';
 import { HojaReporte } from './componentes/HojaReporte.tsx';
@@ -21,17 +27,26 @@ import { LineaTiempo } from './componentes/LineaTiempo.tsx';
 import { ModoRuta } from './componentes/ModoRuta.tsx';
 import { PanelCapas } from './componentes/PanelCapas.tsx';
 import { PanelCuencas } from './componentes/PanelCuencas.tsx';
-import { useGeolocalizacion } from './hooks/useGeolocalizacion.ts';
+import { useGeolocalizacion, type UbicacionUsuario } from './hooks/useGeolocalizacion.ts';
+import { usePuntoPeru } from './hooks/usePuntoPeru.ts';
 import { useRadar } from './hooks/useRadar.ts';
 import { useReportes } from './hooks/useReportes.ts';
 import { useSatelite } from './hooks/useSatelite.ts';
 import { useSnapshot } from './hooks/useSnapshot.ts';
 import {
+  ciudadMasCercana,
   construirUrlDistrito,
+  DISTRITOS_DISPONIBLES,
+  DISTRITO_DEFECTO,
   leerDistritoDesdeUrl,
   obtenerDistritoPorId,
 } from './lib/distritos.ts';
-import { MapaBase, type CapasVisibles, type ModoSeleccionMapa } from './mapa/MapaBase.tsx';
+import {
+  MapaBase,
+  type CapasVisibles,
+  type ModoSeleccionMapa,
+  type VueloMapaObjetivo,
+} from './mapa/MapaBase.tsx';
 
 const RUTAS_GEO = rutasRaw as RutasGeoJSON;
 
@@ -45,6 +60,17 @@ export function App() {
   const [distritoActivoId, setDistritoActivoId] = useState<string>(
     () => leerDistritoDesdeUrl(window.location.search).id
   );
+  const [focoPersonalizado, setFocoPersonalizado] = useState<UbicacionUsuario | null>(null);
+  const [vueloObjetivo, setVueloObjetivo] = useState<VueloMapaObjetivo | null>(() => {
+    const inicial = leerDistritoDesdeUrl(window.location.search);
+    return {
+      clave: `distrito:${inicial.id}`,
+      lat: inicial.lat,
+      lon: inicial.lon,
+      zoom: inicial.id === 'piura_centro' ? 11.8 : inicial.esPiura ? 11.4 : 11.2,
+    };
+  });
+
   const [pestana, setPestana] = useState<'cuencas' | 'rutas'>('cuencas');
   const [panelEscritorioAbierto, setPanelEscritorioAbierto] = useState(true);
   const [hojaMovilExpandida, setHojaMovilExpandida] = useState(false);
@@ -53,14 +79,15 @@ export function App() {
   const [errorTesela, setErrorTesela] = useState<string | null>(null);
   const [eligiendoPuntoEta, setEligiendoPuntoEta] = useState(false);
 
-  // Modo Ruta
+  // Modo Ruta (Piura)
   const [rutaActivaId, setRutaActivaId] = useState<string>(
     RUTAS_GEO.features[0]?.properties.id ?? 'piura-paita'
   );
   const [velocidadRuta, setVelocidadRuta] = useState<number>(60);
 
-  // Capas visibles (3D apagado por defecto en móvil — SPEC §5.1)
+  // Capas visibles (flujo animado de nubes encendido por defecto; 3D apagado por defecto en móvil)
   const [capas, setCapas] = useState<CapasVisibles>({
+    flujoNubes: true,
     radar: true,
     sateliteIr: true,
     sateliteImerg: false,
@@ -71,12 +98,13 @@ export function App() {
     modo3d: false,
   });
 
-  // Línea de tiempo (solo cuadros pasados observados)
-  const [reproduciendo, setReproduciendo] = useState(false);
+  // Línea de tiempo satelital con Auto-Play fluido al cargar y velocidad 1x / 2x
+  const [reproduciendo, setReproduciendo] = useState(true);
+  const [velocidadTimeline, setVelocidadTimeline] = useState<1 | 2>(1);
   const [indiceRadar, setIndiceRadar] = useState(0);
   const [indiceIr, setIndiceIr] = useState(0);
 
-  // Flujo de reporte ciudadano
+  // Flujo de reporte ciudadano (exclusivo del bounding box de Piura)
   const [reporteAbierto, setReporteAbierto] = useState(false);
   const [coordReporte, setCoordReporte] = useState<{ lat: number; lon: number }>({
     lat: CENTRO_PIURA.lat,
@@ -88,20 +116,78 @@ export function App() {
     [distritoActivoId]
   );
 
-  // Sincronizar URL compartible (?distrito=...) y título de pestaña al cambiar distrito
+  // ¿Estamos fuera del módulo especial de Piura (100 km)?
+  const enModoPeru = focoPersonalizado ? !focoPersonalizado.dentro_piura : !distritoActivo.esPiura;
+
+  // Coordenadas para consulta puntual en Open-Meteo (/api/punto) cuando hay GPS/toque o ciudad fuera de Piura
+  const coordsConsultaPeru = useMemo(() => {
+    if (focoPersonalizado?.dentro_peru) {
+      return { lat: focoPersonalizado.lat, lon: focoPersonalizado.lon };
+    }
+    if (!distritoActivo.esPiura) {
+      return { lat: distritoActivo.lat, lon: distritoActivo.lon };
+    }
+    return null;
+  }, [focoPersonalizado, distritoActivo]);
+
+  const puntoPeruHook = usePuntoPeru(coordsConsultaPeru);
+
+  // Sincronizar URL compartible (?distrito=...) y título de pestaña
   useEffect(() => {
     const nuevaUrl = construirUrlDistrito(distritoActivo);
     window.history.replaceState(null, '', nuevaUrl);
     document.title =
       distritoActivo.id === 'piura_centro'
-        ? 'Piura Lluvias — Monitor de Lluvias y Aniegos'
+        ? 'Piura Lluvias — Monitor de Lluvias en Vivo'
         : `${distritoActivo.nombre} — Piura Lluvias`;
   }, [distritoActivo]);
 
   const cambiarDistrito = useCallback((id: string) => {
-    setDistritoActivoId(id);
+    const nuevo = obtenerDistritoPorId(id);
+    setDistritoActivoId(nuevo.id);
+    setFocoPersonalizado(null);
     setCuencaSeleccionadaId(null);
-  }, []);
+    geoHook.cerrarAvisoError();
+    if (!nuevo.esPiura) {
+      setPestana('cuencas');
+    }
+    setVueloObjetivo({
+      clave: `distrito:${nuevo.id}:${Date.now()}`,
+      lat: nuevo.lat,
+      lon: nuevo.lon,
+      zoom: nuevo.id === 'piura_centro' ? 11.8 : nuevo.esPiura ? 11.4 : 11.2,
+    });
+  }, [geoHook]);
+
+  const volverAPiura = useCallback(() => {
+    cambiarDistrito(DISTRITO_DEFECTO.id);
+  }, [cambiarDistrito]);
+
+  /**
+   * Handler directo de clic para GPS compatible con Safari iOS:
+   * invoca `geoHook.solicitar` sincrónicamente en el mismo ciclo del evento.
+   */
+  const manejarSolicitarGps = useCallback(() => {
+    geoHook.solicitar((ubic) => {
+      setFocoPersonalizado(ubic);
+      setCuencaSeleccionadaId(null);
+      const cercana = ciudadMasCercana(ubic.lat, ubic.lon);
+      if (cercana.distanciaKm <= 35) {
+        setDistritoActivoId(cercana.opcion.id);
+      }
+      if (!ubic.dentro_piura) {
+        setPestana('cuencas');
+      } else {
+        setCoordReporte({ lat: ubic.lat, lon: ubic.lon });
+      }
+      setVueloObjetivo({
+        clave: `gps:${ubic.lat.toFixed(4)}:${ubic.lon.toFixed(4)}:${Date.now()}`,
+        lat: ubic.lat,
+        lon: ubic.lon,
+        zoom: 12.2,
+      });
+    });
+  }, [geoHook]);
 
   const cuadrosRadar = radarHook.datos?.contrato.valor?.cuadros_pasados ?? [];
   const tiemposIr = sateliteHook.datos?.contrato.valor?.ir.tiempos_disponibles ?? [];
@@ -132,15 +218,6 @@ export function App() {
     }
   }, [pestana]);
 
-  useEffect(() => {
-    if (geoHook.ubicacion?.dentro_area && geoHook.ubicacion.origen === 'gps') {
-      setCoordReporte({
-        lat: geoHook.ubicacion.lat,
-        lon: geoHook.ubicacion.lon,
-      });
-    }
-  }, [geoHook.ubicacion]);
-
   const fuenteTimeline: 'radar' | 'satelite_ir' =
     !sinCoberturaRadar && capas.radar && cuadrosRadar.length > 0 ? 'radar' : 'satelite_ir';
 
@@ -152,17 +229,34 @@ export function App() {
     [fuenteTimeline, cuadrosRadar, tiemposIr]
   );
 
+  const indiceActualTimeline = fuenteTimeline === 'radar' ? indiceRadar : indiceIr;
+
+  // Bucle fluido estilo radar UDEP con pausa de 1.5 s en el cuadro más reciente (12/12)
   useEffect(() => {
-    if (!reproduciendo || tiemposTimeline.length <= 1) return;
-    const id = setInterval(() => {
+    const total = tiemposTimeline.length;
+    if (!reproduciendo || total <= 1) return;
+
+    const esUltimoCuadro = indiceActualTimeline >= total - 1;
+    const esperaMs = esUltimoCuadro ? 1500 : velocidadTimeline === 2 ? 360 : 680;
+
+    const timer = window.setTimeout(() => {
       if (fuenteTimeline === 'radar') {
         setIndiceRadar((prev) => (prev + 1) % cuadrosRadar.length);
       } else {
         setIndiceIr((prev) => (prev + 1) % tiemposIr.length);
       }
-    }, 850);
-    return () => clearInterval(id);
-  }, [reproduciendo, fuenteTimeline, cuadrosRadar.length, tiemposIr.length, tiemposTimeline.length]);
+    }, esperaMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    reproduciendo,
+    velocidadTimeline,
+    indiceActualTimeline,
+    fuenteTimeline,
+    cuadrosRadar.length,
+    tiemposIr.length,
+    tiemposTimeline.length,
+  ]);
 
   const rutaActivaFeature = useMemo(
     () => RUTAS_GEO.features.find((r) => r.properties.id === rutaActivaId) ?? RUTAS_GEO.features[0],
@@ -189,7 +283,8 @@ export function App() {
     void radarHook.reintentar();
     void sateliteHook.reintentar();
     void reportesHook.reintentar();
-  }, [snapshotHook, radarHook, sateliteHook, reportesHook]);
+    puntoPeruHook.reintentar();
+  }, [snapshotHook, radarHook, sateliteHook, reportesHook, puntoPeruHook]);
 
   const cambiarCapa = useCallback((clave: keyof CapasVisibles, valor: boolean) => {
     setCapas((prev) => ({ ...prev, [clave]: valor }));
@@ -204,12 +299,25 @@ export function App() {
   const manejarClicCoordenadaMapa = useCallback(
     (lat: number, lon: number) => {
       if (eligiendoPuntoEta) {
-        geoHook.fijarUbicacionManual(
+        const etiqueta = `Punto en mapa (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+        geoHook.fijarUbicacionManual(lat, lon, etiqueta);
+        setFocoPersonalizado({
           lat,
           lon,
-          `Punto en el mapa (${lat.toFixed(3)}, ${lon.toFixed(3)})`
-        );
+          precision_m: null,
+          dentro_piura: false, // se recalcula abajo vía geoHook, o exacto:
+          dentro_peru: true,
+          dentro_area: true,
+          origen: 'manual',
+          etiqueta,
+        });
         setEligiendoPuntoEta(false);
+        setVueloObjetivo({
+          clave: `manual:${lat.toFixed(4)}:${lon.toFixed(4)}:${Date.now()}`,
+          lat,
+          lon,
+          zoom: 11.8,
+        });
         return;
       }
       if (reporteAbierto) {
@@ -219,10 +327,53 @@ export function App() {
     [eligiendoPuntoEta, geoHook, reporteAbierto]
   );
 
-  const puntoDistritoActivo = useMemo(() => {
+  // Sincronizar focoPersonalizado cuando geoHook.ubicacion se actualiza manualmente
+  useEffect(() => {
+    if (geoHook.ubicacion && geoHook.ubicacion.origen === 'manual' && geoHook.ubicacion.dentro_peru) {
+      setFocoPersonalizado(geoHook.ubicacion);
+    }
+  }, [geoHook.ubicacion]);
+
+  const puntoPiuraSeleccionado = useMemo(() => {
     const lista = snapshotHook.datos?.contrato.valor?.puntos_principales ?? [];
     return lista.find((p) => p.id === distritoActivo.id) ?? lista[0] ?? null;
   }, [snapshotHook.datos?.contrato.valor?.puntos_principales, distritoActivo.id]);
+
+  // Métricas activas de la vista actual (Piura o cualquier ciudad/GPS del Perú)
+  const metricasActivas = useMemo(() => {
+    if (puntoPeruHook.datos?.contrato.valor?.metricas) {
+      return puntoPeruHook.datos.contrato.valor.metricas;
+    }
+    return puntoPiuraSeleccionado?.metricas ?? null;
+  }, [puntoPeruHook.datos, puntoPiuraSeleccionado]);
+
+  const etiquetaUbicacionActiva = focoPersonalizado?.dentro_peru
+    ? focoPersonalizado.etiqueta
+    : distritoActivo.nombre;
+
+  const puntoExternoMapa = useMemo<PuntoGrillaEstado | null>(() => {
+    const val = puntoPeruHook.datos?.contrato.valor;
+    if (!val) return null;
+    return {
+      id: focoPersonalizado ? 'ubicacion_usuario_peru' : distritoActivo.id,
+      nombre: etiquetaUbicacionActiva,
+      lat: val.lat,
+      lon: val.lon,
+      metricas: val.metricas,
+      comparte_celda_con: [],
+    };
+  }, [puntoPeruHook.datos, focoPersonalizado, distritoActivo.id, etiquetaUbicacionActiva]);
+
+  const movimientoNubes = useMemo(
+    () =>
+      describirMovimientoNubes(
+        metricasActivas?.viento_700hpa_kmh,
+        metricasActivas?.viento_700hpa_dir
+      ),
+    [metricasActivas?.viento_700hpa_kmh, metricasActivas?.viento_700hpa_dir]
+  );
+
+  const catLluviaMovil = clasificarIntensidadLluvia(metricasActivas?.intensidad_mmh);
   const reportesLista = reportesHook.datos?.reportes ?? [];
 
   return (
@@ -231,7 +382,12 @@ export function App() {
         snapshot={snapshotHook.datos}
         radar={radarHook.datos}
         satelite={sateliteHook.datos}
-        cargando={snapshotHook.cargando || radarHook.cargando || sateliteHook.cargando}
+        cargando={
+          snapshotHook.cargando ||
+          radarHook.cargando ||
+          sateliteHook.cargando ||
+          puntoPeruHook.cargando
+        }
         sinConexion={snapshotHook.sinConexion}
         distritoActivo={distritoActivo}
         onCambiarDistrito={cambiarDistrito}
@@ -245,9 +401,9 @@ export function App() {
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
         {/* Panel lateral escritorio (≥ 1024px) */}
         <aside
-          aria-label="Panel de zonas inundables y rutas"
+          aria-label="Panel meteorológico y zonas inundables"
           className={`hidden lg:flex flex-col border-r border-borde bg-superficie transition-all duration-200 ${
-            panelEscritorioAbierto ? 'w-[360px] shrink-0' : 'w-0 overflow-hidden border-r-0'
+            panelEscritorioAbierto ? 'w-[365px] shrink-0' : 'w-0 overflow-hidden border-r-0'
           }`}
         >
           <div className="flex border-b border-borde p-1.5 gap-1 shrink-0">
@@ -261,11 +417,14 @@ export function App() {
               }`}
             >
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              Zonas (15)
+              {enModoPeru ? 'Clima Perú' : 'Zonas (15)'}
             </button>
             <button
               type="button"
-              onClick={() => setPestana('rutas')}
+              onClick={() => {
+                if (enModoPeru) volverAPiura();
+                setPestana('rutas');
+              }}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
                 pestana === 'rutas'
                   ? 'bg-acento text-fondo'
@@ -273,7 +432,7 @@ export function App() {
               }`}
             >
               <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              Rutas (3)
+              Rutas Piura (3)
             </button>
           </div>
 
@@ -281,20 +440,33 @@ export function App() {
             {pestana === 'cuencas' ? (
               <PanelCuencas
                 snapshot={snapshotHook.datos}
+                puntoPeru={puntoPeruHook.datos}
                 cargando={snapshotHook.cargando}
+                cargandoPuntoPeru={puntoPeruHook.cargando}
                 error={snapshotHook.error}
                 reportes={reportesLista}
                 distritoActivo={distritoActivo}
+                enModoPeru={enModoPeru}
+                etiquetaUbicacionActiva={etiquetaUbicacionActiva}
                 cuencaSeleccionadaId={cuencaSeleccionadaId}
                 eligiendoPuntoEta={eligiendoPuntoEta}
                 onSeleccionarCuenca={setCuencaSeleccionadaId}
                 onCambiarDistrito={cambiarDistrito}
-                onReintentar={() => void snapshotHook.reintentar()}
+                onVolverAPiura={volverAPiura}
+                onReintentar={reintentarTodo}
                 ubicacionUsuario={geoHook.ubicacion}
                 cargandoGeo={geoHook.cargando}
                 errorGeo={geoHook.error}
-                onSolicitarGeo={geoHook.solicitar}
-                onElegirUbicacionManual={geoHook.fijarUbicacionManual}
+                onSolicitarGeo={manejarSolicitarGps}
+                onElegirUbicacionManual={(lat, lon, etiq) => {
+                  geoHook.fijarUbicacionManual(lat, lon, etiq);
+                  setVueloObjetivo({
+                    clave: `sel:${lat}:${lon}:${Date.now()}`,
+                    lat,
+                    lon,
+                    zoom: 11.6,
+                  });
+                }}
                 onToggleElegirEnMapa={() => {
                   setReporteAbierto(false);
                   setEligiendoPuntoEta((v) => !v);
@@ -319,7 +491,7 @@ export function App() {
           onClick={() => setPanelEscritorioAbierto((v) => !v)}
           aria-label={panelEscritorioAbierto ? 'Ocultar panel lateral' : 'Mostrar panel lateral'}
           className="hidden lg:flex absolute top-3 z-20 h-9 w-7 items-center justify-center rounded-r-lg border border-l-0 border-borde bg-superficie/95 text-texto2 hover:text-acento shadow-md transition"
-          style={{ left: panelEscritorioAbierto ? '360px' : '0px' }}
+          style={{ left: panelEscritorioAbierto ? '365px' : '0px' }}
         >
           {panelEscritorioAbierto ? (
             <ChevronLeft className="h-4 w-4" />
@@ -334,7 +506,16 @@ export function App() {
             capas={capas}
             cuencas={snapshotHook.datos?.contrato.valor?.cuencas ?? []}
             puntosModelo={snapshotHook.datos?.contrato.valor?.puntos_principales ?? []}
-            horaDatoModeloUtc={snapshotHook.datos?.contrato.hora_dato_utc ?? null}
+            puntoExternoPeru={puntoExternoMapa}
+            vientoActivo={{
+              velocidadKmh: metricasActivas?.viento_700hpa_kmh ?? null,
+              dirOrigenGrados: metricasActivas?.viento_700hpa_dir ?? null,
+            }}
+            horaDatoModeloUtc={
+              puntoPeruHook.datos?.contrato.hora_dato_utc ??
+              snapshotHook.datos?.contrato.hora_dato_utc ??
+              null
+            }
             radar={radarHook.datos}
             satelite={sateliteHook.datos}
             reportes={reportesLista}
@@ -343,16 +524,12 @@ export function App() {
             indiceCuadroRadar={indiceRadar}
             indiceCuadroIr={indiceIr}
             cuencaSeleccionadaId={cuencaSeleccionadaId}
-            distritoEnfocado={{
-              id: distritoActivo.id,
-              lat: distritoActivo.lat,
-              lon: distritoActivo.lon,
-            }}
+            vueloObjetivo={vueloObjetivo}
             modoSeleccionMapa={modoSeleccionMapa}
             ubicacionSeleccionada={coordReporte}
             ubicacionEtaManual={
-              geoHook.ubicacion?.dentro_area
-                ? { lat: geoHook.ubicacion.lat, lon: geoHook.ubicacion.lon }
+              focoPersonalizado?.dentro_peru
+                ? { lat: focoPersonalizado.lat, lon: focoPersonalizado.lon }
                 : null
             }
             onSeleccionarCuenca={setCuencaSeleccionadaId}
@@ -361,30 +538,112 @@ export function App() {
             onErrorTesela={setErrorTesela}
           />
 
-          {/* Cartel fijo obligatorio cuando RainViewer no tiene cobertura sobre Piura */}
-          {sinCoberturaRadar && (
-            <div
-              role="status"
-              className="pointer-events-auto absolute top-3 left-3 right-14 lg:left-10 lg:max-w-lg z-10 flex items-start gap-2 rounded-xl border border-alto/50 bg-superficie/95 px-3 py-2 text-xs text-alto shadow-lg backdrop-blur"
-            >
-              <AlertOctagon className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <p className="font-semibold">{CARTEL_SIN_COBERTURA_RADAR}</p>
-                <p className="text-[11px] text-texto2 mt-0.5">
-                  Respaldo activo: Satélite NASA de nubes en vivo + pronóstico Open-Meteo.
+          {/* Columna superior izquierda sin colisiones (respeta controles de zoom a la derecha) */}
+          <div className="pointer-events-none absolute top-2.5 left-2.5 right-12 lg:left-10 lg:max-w-lg z-10 flex flex-col items-start gap-1.5">
+            {/* 1. Indicador compacto de dirección y movimiento de nubes (700 hPa invertido) */}
+            {movimientoNubes.disponible && (
+              <div
+                role="status"
+                title="Dirección hacia donde viajan las nubes en altura (~3 km, viento a 700 hPa)"
+                className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-acento/45 bg-superficie/95 px-3 py-1 text-[11px] sm:text-xs font-medium text-texto shadow-lg backdrop-blur"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acento/20 text-acento transition-transform duration-500"
+                  style={{
+                    transform: movimientoNubes.estacionario
+                      ? 'none'
+                      : `rotate(${movimientoNubes.hacia_grados ?? 0}deg)`,
+                  }}
+                >
+                  <ArrowUp className="h-3.5 w-3.5 stroke-[2.5]" />
+                </span>
+                <span className="truncate">{movimientoNubes.texto}</span>
+              </div>
+            )}
+
+            {/* 2. Aviso discreto de Modo Perú cuando se visualiza otra ciudad fuera de Piura */}
+            {enModoPeru && (
+              <div
+                role="status"
+                className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border border-acento/45 bg-superficie/95 px-3 py-1.5 text-[11px] text-texto shadow-lg backdrop-blur"
+              >
+                <span>
+                  <strong className="text-acento">Modo Perú activo</strong> · Monitoreo de cuencas ciegas disponible solo en Piura
+                </span>
+                <button
+                  type="button"
+                  onClick={volverAPiura}
+                  className="inline-flex items-center gap-1 rounded-md bg-acento px-2 py-0.5 text-[11px] font-bold text-fondo hover:brightness-110 transition"
+                >
+                  <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                  Volver a Piura
+                </button>
+              </div>
+            )}
+
+            {/* 3. Cartel compacto cuando RainViewer no tiene cobertura sobre Piura */}
+            {!enModoPeru && sinCoberturaRadar && (
+              <div
+                role="status"
+                className="pointer-events-auto flex items-start gap-2 rounded-xl border border-alto/50 bg-superficie/95 px-2.5 py-1.5 text-[11px] text-alto shadow-lg backdrop-blur"
+              >
+                <AlertOctagon className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="leading-snug">
+                  <span className="font-semibold">{CARTEL_SIN_COBERTURA_RADAR}</span>{' '}
+                  <span className="hidden sm:inline text-texto2">
+                    Respaldo activo: Satélite NASA + Open-Meteo.
+                  </span>
                 </p>
               </div>
-            </div>
-          )}
+            )}
 
-          {errorTesela && (
-            <div
-              role="alert"
-              className="absolute top-20 left-3 right-14 lg:left-10 lg:max-w-lg z-10 rounded-xl border border-critico/50 bg-critico/15 px-3 py-2 text-xs text-critico backdrop-blur"
-            >
-              {errorTesela}
-            </div>
-          )}
+            {errorTesela && (
+              <div
+                role="alert"
+                className="pointer-events-auto rounded-xl border border-critico/50 bg-critico/15 px-3 py-1.5 text-xs text-critico backdrop-blur"
+              >
+                {errorTesela}
+              </div>
+            )}
+
+            {/* 4. Tarjeta de ayuda rápida cuando falla GPS en iPhone Safari / móvil */}
+            {geoHook.error && (
+              <div
+                role="alert"
+                className="pointer-events-auto w-full max-w-sm rounded-xl border border-moderado/60 bg-superficie/95 p-2.5 text-xs shadow-xl backdrop-blur space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] leading-snug text-moderado font-medium">
+                    {geoHook.error}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={geoHook.cerrarAvisoError}
+                    aria-label="Cerrar aviso de ubicación"
+                    className="rounded p-0.5 text-texto2 hover:text-texto"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-acento shrink-0" aria-hidden="true" />
+                  <select
+                    aria-label="Seleccionar ciudad o distrito manualmente"
+                    value={distritoActivo.id}
+                    onChange={(e) => cambiarDistrito(e.target.value)}
+                    className="flex-1 rounded-lg border border-borde bg-fondo px-2 py-1 text-xs text-texto focus:border-acento focus:outline-none"
+                  >
+                    {DISTRITOS_DISPONIBLES.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nombre} ({d.region})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Leyenda visual obligatoria de las capas activas */}
           <div className="hidden sm:block absolute left-3 bottom-24 lg:left-4 lg:bottom-24 z-10">
@@ -395,55 +654,77 @@ export function App() {
             />
           </div>
 
-          {/* Línea de tiempo flotante (solo imágenes reales pasadas) */}
-          <div className="absolute left-3 right-20 bottom-[108px] lg:bottom-4 lg:left-4 lg:right-24 lg:max-w-md z-10">
+          {/* Línea de tiempo flotante (respeta margen derecho para no pisar GPS ni + Reportar en 390px) */}
+          <div className="absolute left-2.5 right-[74px] bottom-[102px] lg:bottom-4 lg:left-4 lg:right-24 lg:max-w-md z-10">
             <LineaTiempo
               fuenteActiva={fuenteTimeline}
               etiquetaFuente={
                 fuenteTimeline === 'radar'
-                  ? 'Radar de lluvia RainViewer'
+                  ? 'Radar RainViewer'
                   : 'Satélite NASA (nubes)'
               }
               tiemposUtc={tiemposTimeline}
-              indiceActual={fuenteTimeline === 'radar' ? indiceRadar : indiceIr}
+              indiceActual={indiceActualTimeline}
               reproduciendo={reproduciendo}
+              velocidad={velocidadTimeline}
               onCambiarIndice={(idx) => {
                 setReproduciendo(false);
                 if (fuenteTimeline === 'radar') setIndiceRadar(idx);
                 else setIndiceIr(idx);
               }}
               onToggleReproducir={() => setReproduciendo((v) => !v)}
+              onToggleVelocidad={() => setVelocidadTimeline((v) => (v === 1 ? 2 : 1))}
             />
           </div>
 
-          {/* Botón táctil de reporte ciudadano (64px; degradación segura si no hay Supabase) */}
-          {!reporteAbierto && (
+          {/* Columna flotante inferior derecha: Botón circular GPS (iOS Safari ready) + Botón Reportar */}
+          <div className="absolute right-2.5 bottom-[102px] lg:bottom-10 lg:right-5 z-20 flex flex-col items-center gap-2.5">
             <button
               type="button"
-              onClick={() => {
-                setEligiendoPuntoEta(false);
-                setReporteAbierto(true);
-              }}
-              disabled={snapshotHook.sinConexion}
-              aria-label="Reportar lluvia o calle anegada"
-              className={`absolute right-3 bottom-[108px] lg:bottom-8 lg:right-5 z-20 flex h-16 w-16 flex-col items-center justify-center rounded-2xl shadow-2xl transition disabled:opacity-45 ${
-                reportesHabilitados
-                  ? 'bg-acento text-fondo hover:brightness-110'
-                  : 'border border-borde bg-superficie/95 text-texto2 hover:text-texto'
-              }`}
+              onClick={manejarSolicitarGps}
+              disabled={geoHook.cargando}
+              title="Mi ubicación (GPS)"
+              aria-label="Ir a mi ubicación actual con GPS"
+              className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-xl transition active:scale-95 ${
+                focoPersonalizado?.origen === 'gps'
+                  ? 'border-acento bg-acento text-fondo'
+                  : 'border-acento/50 bg-superficie/95 text-acento hover:bg-fondo'
+              } disabled:opacity-60`}
             >
-              <Plus className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
-              <span className="text-[10px] font-bold leading-none mt-0.5">Reportar</span>
+              <LocateFixed
+                className={`h-5 w-5 ${geoHook.cargando ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
             </button>
-          )}
+
+            {!reporteAbierto && !enModoPeru && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEligiendoPuntoEta(false);
+                  setReporteAbierto(true);
+                }}
+                disabled={snapshotHook.sinConexion}
+                aria-label="Reportar lluvia o calle anegada en Piura"
+                className={`flex h-14 w-14 sm:h-16 sm:w-16 flex-col items-center justify-center rounded-2xl shadow-2xl transition disabled:opacity-45 ${
+                  reportesHabilitados
+                    ? 'bg-acento text-fondo hover:brightness-110'
+                    : 'border border-borde bg-superficie/95 text-texto2 hover:text-texto'
+                }`}
+              >
+                <Plus className="h-5 w-5 sm:h-6 sm:w-6 stroke-[2.5]" aria-hidden="true" />
+                <span className="text-[10px] font-bold leading-none mt-0.5">Reportar</span>
+              </button>
+            )}
+          </div>
         </main>
       </div>
 
       {/* Hoja inferior móvil / tablet (< 1024px) */}
       <section
-        aria-label="Resumen táctico y cuencas en móvil"
+        aria-label="Resumen meteorológico y zonas en móvil"
         className={`lg:hidden fixed inset-x-0 bottom-0 z-20 flex flex-col rounded-t-2xl border-t border-borde bg-superficie shadow-2xl transition-all duration-200 safe-pb ${
-          hojaMovilExpandida ? 'h-[78vh]' : 'h-[96px]'
+          hojaMovilExpandida ? 'h-[78vh]' : 'h-[92px]'
         }`}
       >
         <button
@@ -454,27 +735,32 @@ export function App() {
           className="flex shrink-0 w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
         >
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span className="rounded bg-fondo px-1.5 py-0.5 font-mono text-[11px] font-bold text-acento border border-borde tabular-nums">
-                24 h:{' '}
-                {puntoDistritoActivo?.metricas.a24_mm !== null &&
-                puntoDistritoActivo?.metricas.a24_mm !== undefined
-                  ? `${puntoDistritoActivo.metricas.a24_mm.toFixed(1)} mm`
-                  : '—'}
+                {metricasActivas?.intensidad_mmh !== null &&
+                metricasActivas?.intensidad_mmh !== undefined
+                  ? `${metricasActivas.intensidad_mmh.toFixed(1)} mm/h`
+                  : '— mm/h'}
               </span>
-              <span className="font-mono text-xs text-texto2 tabular-nums">
-                3 d:{' '}
-                {puntoDistritoActivo?.metricas.a72_mm !== null &&
-                puntoDistritoActivo?.metricas.a72_mm !== undefined
-                  ? `${puntoDistritoActivo.metricas.a72_mm.toFixed(1)} mm`
+              <span
+                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none ${catLluviaMovil.clasePill}`}
+              >
+                {catLluviaMovil.etiqueta}
+              </span>
+              <span className="font-mono text-[11px] text-texto2 tabular-nums">
+                · 24h:{' '}
+                {metricasActivas?.a24_mm !== null && metricasActivas?.a24_mm !== undefined
+                  ? `${metricasActivas.a24_mm.toFixed(1)} mm`
                   : '—'}
               </span>
               <span className="text-[11px] text-texto2 truncate">
-                · {distritoActivo.nombre}
+                · {etiquetaUbicacionActiva}
               </span>
             </div>
             <p className="mt-1 truncate text-xs text-texto">
-              Toca para ver lluvia del modelo, satélite NASA y 15 zonas de referencia
+              {movimientoNubes.disponible
+                ? movimientoNubes.texto
+                : 'Toca para ver detalles de lluvia, satélite NASA y zonas'}
             </p>
           </div>
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-fondo text-texto2">
@@ -492,16 +778,19 @@ export function App() {
                   pestana === 'cuencas' ? 'bg-acento text-fondo' : 'text-texto2'
                 }`}
               >
-                Zonas (15)
+                {enModoPeru ? 'Clima Perú' : 'Zonas (15)'}
               </button>
               <button
                 type="button"
-                onClick={() => setPestana('rutas')}
+                onClick={() => {
+                  if (enModoPeru) volverAPiura();
+                  setPestana('rutas');
+                }}
                 className={`flex-1 rounded-lg py-2 text-xs font-semibold ${
                   pestana === 'rutas' ? 'bg-acento text-fondo' : 'text-texto2'
                 }`}
               >
-                Rutas (3)
+                Rutas Piura (3)
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -515,10 +804,14 @@ export function App() {
               {pestana === 'cuencas' ? (
                 <PanelCuencas
                   snapshot={snapshotHook.datos}
+                  puntoPeru={puntoPeruHook.datos}
                   cargando={snapshotHook.cargando}
+                  cargandoPuntoPeru={puntoPeruHook.cargando}
                   error={snapshotHook.error}
                   reportes={reportesLista}
                   distritoActivo={distritoActivo}
+                  enModoPeru={enModoPeru}
+                  etiquetaUbicacionActiva={etiquetaUbicacionActiva}
                   cuencaSeleccionadaId={cuencaSeleccionadaId}
                   eligiendoPuntoEta={eligiendoPuntoEta}
                   onSeleccionarCuenca={(id) => {
@@ -526,12 +819,22 @@ export function App() {
                     setHojaMovilExpandida(false);
                   }}
                   onCambiarDistrito={cambiarDistrito}
-                  onReintentar={() => void snapshotHook.reintentar()}
+                  onVolverAPiura={volverAPiura}
+                  onReintentar={reintentarTodo}
                   ubicacionUsuario={geoHook.ubicacion}
                   cargandoGeo={geoHook.cargando}
                   errorGeo={geoHook.error}
-                  onSolicitarGeo={geoHook.solicitar}
-                  onElegirUbicacionManual={geoHook.fijarUbicacionManual}
+                  onSolicitarGeo={manejarSolicitarGps}
+                  onElegirUbicacionManual={(lat, lon, etiq) => {
+                    geoHook.fijarUbicacionManual(lat, lon, etiq);
+                    setHojaMovilExpandida(false);
+                    setVueloObjetivo({
+                      clave: `selm:${lat}:${lon}:${Date.now()}`,
+                      lat,
+                      lon,
+                      zoom: 11.6,
+                    });
+                  }}
                   onToggleElegirEnMapa={() => {
                     setReporteAbierto(false);
                     setHojaMovilExpandida(false);
@@ -572,7 +875,7 @@ export function App() {
         turnstileRequerido={reportesHook.datos?.turnstile_requerido ?? true}
         sinConexion={snapshotHook.sinConexion}
         onCerrar={() => setReporteAbierto(false)}
-        onUsarGps={geoHook.solicitar}
+        onUsarGps={manejarSolicitarGps}
         onEnviar={reportesHook.crearReporte}
       />
     </div>

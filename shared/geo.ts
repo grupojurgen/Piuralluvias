@@ -1,4 +1,5 @@
 import {
+  BOUNDING_BOX_PERU,
   BOUNDING_BOX_PIURA,
   CENTRO_PIURA,
   DISTANCIA_VINCULO_CUENCA_KM,
@@ -34,8 +35,23 @@ export function dentroDeRadioOperativo(lat: number, lon: number): boolean {
   );
 }
 
+export function dentroDePeru(lat: number, lon: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= BOUNDING_BOX_PERU.latMin &&
+    lat <= BOUNDING_BOX_PERU.latMax &&
+    lon >= BOUNDING_BOX_PERU.lonMin &&
+    lon <= BOUNDING_BOX_PERU.lonMax
+  );
+}
+
 export function redondearCoord3(valor: number): number {
   return Math.round(valor * 1000) / 1000;
+}
+
+export function redondearGrilla05(valor: number): number {
+  return Number((Math.round(valor * 20) / 20).toFixed(2));
 }
 
 /**

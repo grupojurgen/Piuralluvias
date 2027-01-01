@@ -88,7 +88,7 @@ function sumarUltimasHorasCompletas(
   return Number(suma.toFixed(2));
 }
 
-function extraerMetricasPunto(
+export function extraerMetricasPunto(
   puntoApi: z.infer<typeof openMeteoPuntoSchema>,
   ahoraSeg: number
 ): MetricasLluvia {
@@ -164,7 +164,7 @@ function extraerMetricasPunto(
   };
 }
 
-function construirUrlOpenMeteo(
+export function construirUrlOpenMeteo(
   coords: Array<{ lat: number; lon: number }>,
   pastHours: number,
   forecastHours: number,

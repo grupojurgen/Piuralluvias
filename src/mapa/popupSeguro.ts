@@ -1,5 +1,7 @@
-import { ETIQUETAS_CATEGORIA, ETIQUETAS_SARE } from '../../shared/constantes.ts';
+import { ETIQUETAS_CATEGORIA, ETIQUETAS_SARE, EXPLICACION_MMH } from '../../shared/constantes.ts';
 import { formatearHoraCortaLT, formatearHoraDual } from '../../shared/geo.ts';
+import { formatearIntensidadConCategoria } from '../../shared/reglas/lluvia.ts';
+import { describirMovimientoNubes } from '../../shared/reglas/viento.ts';
 import type {
   CuencaEvaluada,
   PuntoGrillaEstado,
@@ -61,9 +63,7 @@ export function crearPopupCuencaDOM(cuenca: CuencaEvaluada, horaDatoUtc: string 
   grid.appendChild(
     crearFilaDato(
       'Lluvia estimada ahora',
-      met?.intensidad_mmh !== null && met?.intensidad_mmh !== undefined
-        ? `${met.intensidad_mmh.toFixed(1)} mm/h`
-        : '—'
+      formatearIntensidadConCategoria(met?.intensidad_mmh)
     )
   );
   grid.appendChild(
@@ -106,13 +106,11 @@ export function crearPopupPuntoModeloDOM(punto: PuntoGrillaEstado, horaDatoUtc: 
   root.appendChild(crearTexto('div', `${punto.nombre} · Pronóstico local`, 'text-sm font-semibold'));
 
   const m = punto.metricas;
+  const movNubes = describirMovimientoNubes(m.viento_700hpa_kmh, m.viento_700hpa_dir);
   const grid = document.createElement('div');
   grid.className = 'border-t border-[#26344A] pt-1.5';
   grid.appendChild(
-    crearFilaDato(
-      'Lluvia actual estimada',
-      m.intensidad_mmh !== null ? `${m.intensidad_mmh.toFixed(1)} mm/h` : 'Sin datos'
-    )
+    crearFilaDato('Lluvia actual estimada', formatearIntensidadConCategoria(m.intensidad_mmh))
   );
   grid.appendChild(
     crearFilaDato(
@@ -132,13 +130,12 @@ export function crearPopupPuntoModeloDOM(punto: PuntoGrillaEstado, horaDatoUtc: 
       m.viento_10m_kmh !== null ? `${m.viento_10m_kmh.toFixed(0)} km/h` : '—'
     )
   );
-  grid.appendChild(
-    crearFilaDato(
-      'Movimiento de nubes',
-      m.viento_700hpa_kmh !== null ? `${m.viento_700hpa_kmh.toFixed(0)} km/h` : '—'
-    )
-  );
+  grid.appendChild(crearFilaDato('Dirección de nubes', movNubes.texto));
   root.appendChild(grid);
+
+  root.appendChild(
+    crearTexto('div', `${EXPLICACION_MMH}.`, 'text-[10px] text-[#9FB0C8]')
+  );
 
   if (punto.comparte_celda_con.length > 0) {
     root.appendChild(

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  BOUNDING_BOX_PERU,
   BOUNDING_BOX_PIURA,
   CATEGORIAS_REPORTE,
   ESTADOS_SARE,
@@ -55,6 +56,19 @@ export const uuidParamSchema = z.string().uuid('Identificador de reporte inváli
 export const filtroCuencasSchema = z.strictObject({
   distrito: z.enum(['todos', 'Piura', 'Castilla', '26 de Octubre']).default('todos'),
   soloConRiesgo: z.boolean().default(false),
+});
+
+export const consultaPuntoPeruSchema = z.strictObject({
+  lat: z
+    .number({ error: 'La latitud debe ser un número válido.' })
+    .finite()
+    .min(BOUNDING_BOX_PERU.latMin, 'La latitud está fuera del territorio del Perú.')
+    .max(BOUNDING_BOX_PERU.latMax, 'La latitud está fuera del territorio del Perú.'),
+  lon: z
+    .number({ error: 'La longitud debe ser un número válido.' })
+    .finite()
+    .min(BOUNDING_BOX_PERU.lonMin, 'La longitud está fuera del territorio del Perú.')
+    .max(BOUNDING_BOX_PERU.lonMax, 'La longitud está fuera del territorio del Perú.'),
 });
 
 export const openMeteoPuntoSchema = z.object({

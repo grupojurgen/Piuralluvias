@@ -182,6 +182,17 @@ export interface SnapshotPayload {
   }>;
 }
 
+export interface PuntoPeruPayload {
+  contrato: ContratoDato<{
+    lat: number;
+    lon: number;
+    lat_grilla: number;
+    lon_grilla: number;
+    dentro_piura: boolean;
+    metricas: MetricasLluvia;
+  }>;
+}
+
 export type EstadoCoberturaRadar = 'CUBIERTO' | 'PARCIAL' | 'SIN_COBERTURA' | 'DESCONOCIDA';
 
 export interface CuadroRadar {

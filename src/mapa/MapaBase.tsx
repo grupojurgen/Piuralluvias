@@ -5,6 +5,7 @@ import cuencasRaw from '../../data/cuencas_ciegas_piura.geojson';
 import rutasRaw from '../../data/rutas.geojson';
 import { CENTRO_PIURA, RADIO_OPERATIVO_KM } from '../../shared/constantes.ts';
 import { crearCirculoGeoJSON } from '../../shared/geo.ts';
+import { clasificarIntensidadLluvia } from '../../shared/reglas/lluvia.ts';
 import type {
   CuencaEvaluada,
   CuencasGeoJSON,
@@ -15,6 +16,7 @@ import type {
   RutasGeoJSON,
   SatelitePayload,
 } from '../../shared/tipos.ts';
+import { CapaFlujoNubes } from './CapaFlujoNubes.tsx';
 import {
   crearPopupCuencaDOM,
   crearPopupPuntoModeloDOM,
@@ -30,6 +32,7 @@ const RUTAS_BASE = rutasRaw as RutasGeoJSON;
 const COLOR_CUENCA_REFERENCIA = '#F59E0B';
 
 export interface CapasVisibles {
+  flujoNubes: boolean;
   radar: boolean;
   sateliteIr: boolean;
   sateliteImerg: boolean;
@@ -42,10 +45,19 @@ export interface CapasVisibles {
 
 export type ModoSeleccionMapa = 'reporte' | 'ubicacion_eta' | null;
 
+export interface VueloMapaObjetivo {
+  clave: string;
+  lat: number;
+  lon: number;
+  zoom?: number;
+}
+
 interface MapaBaseProps {
   capas: CapasVisibles;
   cuencas: CuencaEvaluada[];
   puntosModelo: PuntoGrillaEstado[];
+  puntoExternoPeru: PuntoGrillaEstado | null;
+  vientoActivo: { velocidadKmh: number | null; dirOrigenGrados: number | null };
   horaDatoModeloUtc: string | null;
   radar: RadarPayload | null;
   satelite: SatelitePayload | null;
@@ -55,7 +67,7 @@ interface MapaBaseProps {
   indiceCuadroRadar: number;
   indiceCuadroIr: number;
   cuencaSeleccionadaId: string | null;
-  distritoEnfocado: { id: string; lat: number; lon: number } | null;
+  vueloObjetivo: VueloMapaObjetivo | null;
   modoSeleccionMapa: ModoSeleccionMapa;
   ubicacionSeleccionada: { lat: number; lon: number } | null;
   ubicacionEtaManual: { lat: number; lon: number } | null;
@@ -69,6 +81,8 @@ export function MapaBase({
   capas,
   cuencas,
   puntosModelo,
+  puntoExternoPeru,
+  vientoActivo,
   horaDatoModeloUtc,
   radar,
   satelite,
@@ -78,7 +92,7 @@ export function MapaBase({
   indiceCuadroRadar,
   indiceCuadroIr,
   cuencaSeleccionadaId,
-  distritoEnfocado,
+  vueloObjetivo,
   modoSeleccionMapa,
   ubicacionSeleccionada,
   ubicacionEtaManual,
@@ -92,12 +106,19 @@ export function MapaBase({
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const marcadorSeleccionRef = useRef<maplibregl.Marker | null>(null);
   const marcadorEtaRef = useRef<maplibregl.Marker | null>(null);
+  const gibsClaveCacheRef = useRef<string>('');
+  const gibsCapasIdsRef = useRef<string[]>([]);
 
   const [mapaListo, setMapaListo] = useState(false);
   const [errorWebgl, setErrorWebgl] = useState<string | null>(null);
+  const [bearingMapa, setBearingMapa] = useState(0);
+
+  const todosLosPuntosModelo = puntoExternoPeru
+    ? [...puntosModelo.filter((p) => p.id !== puntoExternoPeru.id), puntoExternoPeru]
+    : puntosModelo;
 
   const cuencasRef = useRef(cuencas);
-  const puntosRef = useRef(puntosModelo);
+  const puntosRef = useRef(todosLosPuntosModelo);
   const reportesRef = useRef(reportes);
   const reportesHabRef = useRef(reportesHabilitados);
   const horaDatoRef = useRef(horaDatoModeloUtc);
@@ -107,7 +128,7 @@ export function MapaBase({
   const onConfirmarRef = useRef(onConfirmarReporte);
 
   cuencasRef.current = cuencas;
-  puntosRef.current = puntosModelo;
+  puntosRef.current = todosLosPuntosModelo;
   reportesRef.current = reportes;
   reportesHabRef.current = reportesHabilitados;
   horaDatoRef.current = horaDatoModeloUtc;
@@ -130,7 +151,7 @@ export function MapaBase({
         style: styleUrl,
         center: [CENTRO_PIURA.lon, CENTRO_PIURA.lat],
         zoom: 11.8,
-        minZoom: 6.5,
+        minZoom: 4.5,
         maxZoom: 17,
         pitch: 0,
         bearing: 0,
@@ -453,6 +474,10 @@ export function MapaBase({
         }
       });
 
+      map.on('rotate', () => {
+        setBearingMapa(Math.round(map.getBearing()));
+      });
+
       setMapaListo(true);
     });
 
@@ -605,40 +630,76 @@ export function MapaBase({
     }
   }, [capas.radar, radar, indiceCuadroRadar, mapaListo]);
 
-  // Actualizar capa Satélite NASA Infrarrojo
+  // Actualizar capa Satélite NASA Infrarrojo reutilizando caché de tiles sin parpadeo
   useEffect(() => {
     const map = mapaRef.current;
     if (!map || !mapaListo) return;
 
-    if (map.getLayer('gibs-ir')) map.removeLayer('gibs-ir');
-    if (map.getSource('gibs-ir')) map.removeSource('gibs-ir');
+    const limpiarCapasGibs = () => {
+      for (const id of gibsCapasIdsRef.current) {
+        if (map.getLayer(id)) map.removeLayer(id);
+        if (map.getSource(id)) map.removeSource(id);
+      }
+      gibsCapasIdsRef.current = [];
+      gibsClaveCacheRef.current = '';
+    };
 
     const ir = satelite?.contrato.valor?.ir;
-    if (!capas.sateliteIr || !ir || ir.estado !== 'OK' || !ir.url_plantilla_wmts) return;
+    if (!capas.sateliteIr || !ir || ir.estado !== 'OK' || !ir.url_plantilla_wmts) {
+      limpiarCapasGibs();
+      return;
+    }
 
-    const tiempo =
-      ir.tiempos_disponibles[Math.min(Math.max(indiceCuadroIr, 0), ir.tiempos_disponibles.length - 1)] ??
-      ir.hora_dato_utc;
-    if (!tiempo) return;
+    const tiempos = ir.tiempos_disponibles.length > 0
+      ? ir.tiempos_disponibles
+      : ir.hora_dato_utc
+        ? [ir.hora_dato_utc]
+        : [];
+    if (tiempos.length === 0) {
+      limpiarCapasGibs();
+      return;
+    }
 
-    const url = ir.url_plantilla_wmts.replace('{time}', tiempo);
-    const beforeLayer = map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+    const claveCatalogo = `${ir.url_plantilla_wmts}|${tiempos.join(',')}`;
+    if (gibsClaveCacheRef.current !== claveCatalogo) {
+      limpiarCapasGibs();
+      gibsClaveCacheRef.current = claveCatalogo;
+    }
 
-    map.addSource('gibs-ir', {
-      type: 'raster',
-      tiles: [url],
-      tileSize: 256,
-      maxzoom: ir.maxzoom,
-    });
-    map.addLayer(
-      {
-        id: 'gibs-ir',
+    const idxActivo = Math.min(Math.max(indiceCuadroIr, 0), tiempos.length - 1);
+    const tiempoActivo = tiempos[idxActivo];
+    if (!tiempoActivo) return;
+
+    const layerActivoId = `gibs-ir-frame-${idxActivo}`;
+    if (!map.getSource(layerActivoId)) {
+      const url = ir.url_plantilla_wmts.replace('{time}', tiempoActivo);
+      const beforeLayer = map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+      map.addSource(layerActivoId, {
         type: 'raster',
-        source: 'gibs-ir',
-        paint: { 'raster-opacity': 0.52 },
-      },
-      beforeLayer
-    );
+        tiles: [url],
+        tileSize: 256,
+        maxzoom: ir.maxzoom,
+      });
+      map.addLayer(
+        {
+          id: layerActivoId,
+          type: 'raster',
+          source: layerActivoId,
+          paint: {
+            'raster-opacity': 0.54,
+            'raster-fade-duration': 0,
+          },
+        },
+        beforeLayer
+      );
+      gibsCapasIdsRef.current.push(layerActivoId);
+    }
+
+    for (const id of gibsCapasIdsRef.current) {
+      if (map.getLayer(id)) {
+        map.setPaintProperty(id, 'raster-opacity', id === layerActivoId ? 0.54 : 0);
+      }
+    }
   }, [capas.sateliteIr, satelite, indiceCuadroIr, mapaListo]);
 
   // Actualizar capa Lluvia Satelital NASA IMERG
@@ -746,16 +807,16 @@ export function MapaBase({
     }
   }, [cuencas, capas.cuencas, cuencaSeleccionadaId, mapaListo]);
 
-  // Centrar mapa cuando el usuario cambia de distrito en la barra superior o abre ?distrito=...
+  // Vuelo suave al cambiar de ciudad/distrito en todo el Perú o pulsar "Mi ubicación (GPS)"
   useEffect(() => {
     const map = mapaRef.current;
-    if (!map || !mapaListo || !distritoEnfocado) return;
+    if (!map || !mapaListo || !vueloObjetivo) return;
     map.flyTo({
-      center: [distritoEnfocado.lon, distritoEnfocado.lat],
-      zoom: distritoEnfocado.id === 'piura_centro' ? 11.8 : 11.4,
-      duration: 650,
+      center: [vueloObjetivo.lon, vueloObjetivo.lat],
+      zoom: vueloObjetivo.zoom ?? 11.4,
+      duration: 850,
     });
-  }, [distritoEnfocado, mapaListo]);
+  }, [vueloObjetivo?.clave, vueloObjetivo, mapaListo]);
 
   // Centrar mapa cuando el usuario selecciona una cuenca desde la lista
   useEffect(() => {
@@ -781,25 +842,32 @@ export function MapaBase({
     });
   }, [ubicacionEtaManual, mapaListo]);
 
-  // Actualizar puntos de pronóstico Open-Meteo
+  // Actualizar puntos de pronóstico Open-Meteo (Piura + punto activo del Perú)
   useEffect(() => {
     const map = mapaRef.current;
     if (!map || !mapaListo) return;
 
-    const features: Feature[] = puntosModelo.map((p) => ({
-      type: 'Feature',
-      properties: {
-        id: p.id,
-        etiqueta:
-          p.metricas.intensidad_mmh !== null
-            ? `${p.nombre}: ${p.metricas.intensidad_mmh.toFixed(1)} mm/h`
-            : `${p.nombre}: —`,
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: [p.lon, p.lat],
-      },
-    }));
+    const listaPuntos = puntoExternoPeru
+      ? [...puntosModelo.filter((p) => p.id !== puntoExternoPeru.id), puntoExternoPeru]
+      : puntosModelo;
+
+    const features: Feature[] = listaPuntos.map((p) => {
+      const cat = clasificarIntensidadLluvia(p.metricas.intensidad_mmh);
+      return {
+        type: 'Feature',
+        properties: {
+          id: p.id,
+          etiqueta:
+            p.metricas.intensidad_mmh !== null
+              ? `${p.nombre}: ${p.metricas.intensidad_mmh.toFixed(1)} mm/h (${cat.etiqueta})`
+              : `${p.nombre}: —`,
+        },
+        geometry: {
+          type: 'Point',
+          coordinates: [p.lon, p.lat],
+        },
+      };
+    });
 
     const src = map.getSource('modelo-puntos') as maplibregl.GeoJSONSource | undefined;
     src?.setData({ type: 'FeatureCollection', features });
@@ -808,7 +876,7 @@ export function MapaBase({
     for (const id of ['modelo-puntos-circulo', 'modelo-puntos-etiqueta']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
     }
-  }, [puntosModelo, capas.modelo, mapaListo]);
+  }, [puntosModelo, puntoExternoPeru, capas.modelo, mapaListo]);
 
   // Actualizar rutas y muestras 5 km
   useEffect(() => {
@@ -887,12 +955,18 @@ export function MapaBase({
       <div
         ref={contenedorRef}
         className="h-full w-full"
-        aria-label="Mapa de lluvias y zonas inundables de Piura en un radio de 100 km"
+        aria-label="Mapa satelital y meteorológico de lluvias del Perú y zonas inundables de Piura"
+      />
+      <CapaFlujoNubes
+        visible={capas.flujoNubes}
+        velocidadKmh={vientoActivo.velocidadKmh}
+        dirOrigenGrados={vientoActivo.dirOrigenGrados}
+        bearingMapaGrados={bearingMapa}
       />
       {modoSeleccionMapa && (
         <div className="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 z-20 rounded-full border border-acento bg-superficie/95 px-4 py-1.5 text-xs font-medium text-acento shadow-lg text-center max-w-[90vw]">
           {modoSeleccionMapa === 'ubicacion_eta'
-            ? 'Toca tu barrio o calle en el mapa para estimar cuándo llegará la lluvia'
+            ? 'Toca cualquier punto del Perú en el mapa para consultar lluvia y viento reales'
             : 'Toca un punto del mapa dentro de Piura para ubicar el reporte'}
         </div>
       )}
