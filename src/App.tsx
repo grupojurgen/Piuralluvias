@@ -108,6 +108,9 @@ export function App() {
     modo3d: false,
   });
 
+  // Opacidad equilibrada de nubes NASA GIBS (~0.75 por defecto para ver relieve/carreteras debajo)
+  const [opacidadNubes, setOpacidadNubes] = useState<number>(0.75);
+
   // Línea de tiempo satelital con Auto-Play fluido al cargar y velocidad 1x / 2x
   const [reproduciendo, setReproduciendo] = useState(true);
   const [velocidadTimeline, setVelocidadTimeline] = useState<1 | 2>(1);
@@ -544,6 +547,7 @@ export function App() {
         <main className="relative flex-1 min-w-0 h-full">
           <MapaBase
             capas={capas}
+            opacidadNubes={opacidadNubes}
             cuencas={snapshotHook.datos?.contrato.valor?.cuencas ?? []}
             puntosModelo={snapshotHook.datos?.contrato.valor?.puntos_principales ?? []}
             puntoExternoPeru={puntoExternoMapa}
@@ -906,9 +910,11 @@ export function App() {
       <PanelCapas
         abierto={capasAbierto}
         capas={capas}
+        opacidadNubes={opacidadNubes}
         radar={radarHook.datos}
         satelite={sateliteHook.datos}
         onCambiarCapa={cambiarCapa}
+        onCambiarOpacidadNubes={setOpacidadNubes}
         onCerrar={() => setCapasAbierto(false)}
       />
 

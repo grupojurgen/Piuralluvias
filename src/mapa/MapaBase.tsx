@@ -32,6 +32,99 @@ const RUTAS_BASE = rutasRaw as RutasGeoJSON;
 
 const COLOR_CUENCA_REFERENCIA = '#F59E0B';
 
+const CAPAS_PROPIAS = new Set([
+  'radio-operativo-linea',
+  'cuencas-poligonos-fill',
+  'cuencas-poligonos-outline',
+  'cuencas-clusters',
+  'cuencas-clusters-conteo',
+  'cuencas-puntos-circulo',
+  'cuencas-puntos-etiqueta',
+  'modelo-puntos-circulo',
+  'modelo-puntos-etiqueta',
+  'rutas-lineas-trazo',
+  'rutas-muestras-puntos',
+  'reportes-circulos',
+  'edificios-3d',
+]);
+
+/**
+ * Eleva todas las fronteras administrativas y etiquetas (`symbol`) al tope del mapa base
+ * (preservando su orden relativo), refuerza su contraste (#F8FAFC + halo oscuro 2px)
+ * y devuelve el ID de la primera de ellas para insertar NASA GIBS y RainViewer DEBAJO.
+ */
+function prepararFronterasYEtiquetasSobreNubes(map: maplibregl.Map): string | undefined {
+  const capasEstilo = map.getStyle()?.layers ?? [];
+  const fronterasIds: string[] = [];
+  const etiquetasIds: string[] = [];
+
+  for (const capa of capasEstilo) {
+    if (CAPAS_PROPIAS.has(capa.id)) continue;
+    if (capa.id.startsWith('gibs-') || capa.id.startsWith('rainviewer-')) continue;
+
+    const sourceLayer = (capa as { 'source-layer'?: string })['source-layer'] ?? '';
+
+    if (capa.type === 'symbol') {
+      etiquetasIds.push(capa.id);
+      try {
+        const tieneTexto = Boolean(map.getLayoutProperty(capa.id, 'text-field'));
+        if (tieneTexto) {
+          map.setPaintProperty(capa.id, 'text-color', '#F8FAFC');
+          map.setPaintProperty(capa.id, 'text-halo-color', 'rgba(0, 0, 0, 0.9)');
+          map.setPaintProperty(capa.id, 'text-halo-width', 2);
+          map.setPaintProperty(capa.id, 'text-halo-blur', 0.3);
+        }
+      } catch {
+        // Ignorar capas de solo íconos sin propiedades de texto
+      }
+      continue;
+    }
+
+    const esFrontera =
+      capa.type === 'line' &&
+      (sourceLayer === 'boundary' || /boundary|border|admin/i.test(capa.id));
+    if (esFrontera) {
+      fronterasIds.push(capa.id);
+      try {
+        const esPais = /country|2/i.test(capa.id);
+        map.setPaintProperty(capa.id, 'line-color', esPais ? '#F1F5F9' : '#CBD5E1');
+        map.setPaintProperty(capa.id, 'line-opacity', esPais ? 0.88 : 0.68);
+      } catch {
+        // Mantener estilo original si alguna propiedad usa expresión incompatible
+      }
+    }
+  }
+
+  // Mover fronteras primero y etiquetas después al tope del estilo base (por encima de tierra/agua/vías)
+  const ordenSuperior = [...fronterasIds, ...etiquetasIds];
+  for (const id of ordenSuperior) {
+    try {
+      map.moveLayer(id);
+    } catch {
+      // Ignorar si alguna capa no admite reordenamiento
+    }
+  }
+
+  return ordenSuperior[0];
+}
+
+function encontrarCapaAnclaBase(map: maplibregl.Map): string | undefined {
+  const capasEstilo = map.getStyle()?.layers ?? [];
+  for (const capa of capasEstilo) {
+    if (CAPAS_PROPIAS.has(capa.id)) continue;
+    if (capa.id.startsWith('gibs-') || capa.id.startsWith('rainviewer-')) continue;
+
+    const sourceLayer = (capa as { 'source-layer'?: string })['source-layer'] ?? '';
+    const esFrontera =
+      capa.type === 'line' &&
+      (sourceLayer === 'boundary' || /boundary|border|admin/i.test(capa.id));
+    if (esFrontera || capa.type === 'symbol') {
+      return capa.id;
+    }
+  }
+  return map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+}
+
 export interface CapasVisibles {
   flujoNubes: boolean;
   radar: boolean;
@@ -55,6 +148,7 @@ export interface VueloMapaObjetivo {
 
 interface MapaBaseProps {
   capas: CapasVisibles;
+  opacidadNubes: number;
   cuencas: CuencaEvaluada[];
   puntosModelo: PuntoGrillaEstado[];
   puntoExternoPeru: PuntoGrillaEstado | null;
@@ -81,6 +175,7 @@ interface MapaBaseProps {
 
 export function MapaBase({
   capas,
+  opacidadNubes,
   cuencas,
   puntosModelo,
   puntoExternoPeru,
@@ -109,6 +204,7 @@ export function MapaBase({
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const marcadorSeleccionRef = useRef<maplibregl.Marker | null>(null);
   const marcadorEtaRef = useRef<maplibregl.Marker | null>(null);
+  const anclaRasterBaseRef = useRef<string | undefined>(undefined);
   const gibsClaveCacheRef = useRef<string>('');
   const gibsCapasIdsRef = useRef<string[]>([]);
 
@@ -189,6 +285,9 @@ export function MapaBase({
     });
 
     map.on('load', () => {
+      // 0. Elevar fronteras y etiquetas sobre cualquier capa base y fijar el ancla Z-order debajo de ellas
+      anclaRasterBaseRef.current = prepararFronterasYEtiquetasSobreNubes(map);
+
       // 1. Círculo operativo de 100 km centrado en Piura
       const circulo = crearCirculoGeoJSON(CENTRO_PIURA.lat, CENTRO_PIURA.lon, RADIO_OPERATIVO_KM);
       map.addSource('radio-operativo', {
@@ -304,9 +403,9 @@ export function MapaBase({
           'text-padding': 6,
         },
         paint: {
-          'text-color': '#E6EDF7',
-          'text-halo-color': '#0B1220',
-          'text-halo-width': 1.8,
+          'text-color': '#F8FAFC',
+          'text-halo-color': 'rgba(0, 0, 0, 0.9)',
+          'text-halo-width': 2,
         },
       });
 
@@ -323,7 +422,7 @@ export function MapaBase({
         paint: {
           'circle-radius': 5.5,
           'circle-color': '#38BDF8',
-          'circle-opacity': 0.85,
+          'circle-opacity': 0.9,
           'circle-stroke-color': '#0B1220',
           'circle-stroke-width': 2,
         },
@@ -335,16 +434,16 @@ export function MapaBase({
         maxzoom: 12.3,
         layout: {
           'text-field': ['get', 'etiqueta'],
-          'text-size': 11,
-          'text-offset': [0, -1.2],
+          'text-size': 11.5,
+          'text-offset': [0, -1.25],
           'text-anchor': 'bottom',
           'text-allow-overlap': false,
           'text-padding': 8,
         },
         paint: {
-          'text-color': '#38BDF8',
-          'text-halo-color': '#0B1220',
-          'text-halo-width': 1.8,
+          'text-color': '#F8FAFC',
+          'text-halo-color': 'rgba(0, 0, 0, 0.9)',
+          'text-halo-width': 2,
         },
       });
 
@@ -602,7 +701,10 @@ export function MapaBase({
     if (!cuadro) return;
 
     const tileUrl = val.url_plantilla_tesela.replace('{path}', cuadro.path);
-    const beforeLayer = map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+    const beforeLayer =
+      anclaRasterBaseRef.current && map.getLayer(anclaRasterBaseRef.current)
+        ? anclaRasterBaseRef.current
+        : encontrarCapaAnclaBase(map);
 
     map.addSource('rainviewer-radar', {
       type: 'raster',
@@ -679,10 +781,14 @@ export function MapaBase({
     const tiempoActivo = tiempos[idxActivo];
     if (!tiempoActivo) return;
 
+    const opacidadSegura = Math.min(Math.max(opacidadNubes, 0.15), 1);
     const layerActivoId = `gibs-ir-frame-${idxActivo}`;
     if (!map.getSource(layerActivoId)) {
       const url = ir.url_plantilla_wmts.replace('{time}', tiempoActivo);
-      const beforeLayer = map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+      const beforeLayer =
+        anclaRasterBaseRef.current && map.getLayer(anclaRasterBaseRef.current)
+          ? anclaRasterBaseRef.current
+          : encontrarCapaAnclaBase(map);
       map.addSource(layerActivoId, {
         type: 'raster',
         tiles: [url],
@@ -695,7 +801,7 @@ export function MapaBase({
           type: 'raster',
           source: layerActivoId,
           paint: {
-            'raster-opacity': 0.54,
+            'raster-opacity': opacidadSegura,
             'raster-fade-duration': 0,
           },
         },
@@ -706,10 +812,10 @@ export function MapaBase({
 
     for (const id of gibsCapasIdsRef.current) {
       if (map.getLayer(id)) {
-        map.setPaintProperty(id, 'raster-opacity', id === layerActivoId ? 0.54 : 0);
+        map.setPaintProperty(id, 'raster-opacity', id === layerActivoId ? opacidadSegura : 0);
       }
     }
-  }, [capas.sateliteIr, satelite, indiceCuadroIr, mapaListo]);
+  }, [capas.sateliteIr, opacidadNubes, satelite, indiceCuadroIr, mapaListo]);
 
   // Actualizar capa Lluvia Satelital NASA IMERG
   useEffect(() => {
@@ -731,7 +837,11 @@ export function MapaBase({
     }
 
     const url = imerg.url_plantilla_wmts.replace('{time}', imerg.hora_dato_utc);
-    const beforeLayer = map.getLayer('radio-operativo-linea') ? 'radio-operativo-linea' : undefined;
+    const beforeLayer =
+      anclaRasterBaseRef.current && map.getLayer(anclaRasterBaseRef.current)
+        ? anclaRasterBaseRef.current
+        : encontrarCapaAnclaBase(map);
+    const opacidadImerg = Math.min(Math.max(opacidadNubes, 0.15), 1);
 
     map.addSource('gibs-imerg', {
       type: 'raster',
@@ -744,11 +854,11 @@ export function MapaBase({
         id: 'gibs-imerg',
         type: 'raster',
         source: 'gibs-imerg',
-        paint: { 'raster-opacity': 0.62 },
+        paint: { 'raster-opacity': opacidadImerg },
       },
       beforeLayer
     );
-  }, [capas.sateliteImerg, satelite, mapaListo]);
+  }, [capas.sateliteImerg, opacidadNubes, satelite, mapaListo]);
 
   // Actualizar Cuencas en el mapa
   useEffect(() => {

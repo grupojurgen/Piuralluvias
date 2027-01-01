@@ -6,18 +6,22 @@ import type { CapasVisibles } from '../mapa/MapaBase.tsx';
 interface PanelCapasProps {
   abierto: boolean;
   capas: CapasVisibles;
+  opacidadNubes: number;
   radar: RadarPayload | null;
   satelite: SatelitePayload | null;
   onCambiarCapa: (clave: keyof CapasVisibles, valor: boolean) => void;
+  onCambiarOpacidadNubes: (valor: number) => void;
   onCerrar: () => void;
 }
 
 export function PanelCapas({
   abierto,
   capas,
+  opacidadNubes,
   radar,
   satelite,
   onCambiarCapa,
+  onCambiarOpacidadNubes,
   onCerrar,
 }: PanelCapasProps) {
   if (!abierto) return null;
@@ -98,21 +102,45 @@ export function PanelCapas({
 
       <div className="mt-2.5 space-y-2">
         {opciones.map((op) => (
-          <label
-            key={op.clave}
-            className="flex items-start gap-2.5 rounded-lg border border-borde/70 bg-fondo/80 p-2 cursor-pointer hover:border-acento/50"
-          >
-            <input
-              type="checkbox"
-              checked={capas[op.clave]}
-              onChange={(e) => onCambiarCapa(op.clave, e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#38BDF8]"
-            />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-texto">{op.titulo}</span>
-              <span className="block text-[10px] text-texto2 leading-snug">{op.subtitulo}</span>
-            </span>
-          </label>
+          <div key={op.clave} className="space-y-1.5">
+            <label className="flex items-start gap-2.5 rounded-lg border border-borde/70 bg-fondo/80 p-2 cursor-pointer hover:border-acento/50">
+              <input
+                type="checkbox"
+                checked={capas[op.clave]}
+                onChange={(e) => onCambiarCapa(op.clave, e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#38BDF8]"
+              />
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-texto">{op.titulo}</span>
+                <span className="block text-[10px] text-texto2 leading-snug">{op.subtitulo}</span>
+              </span>
+            </label>
+
+            {op.clave === 'sateliteIr' && (capas.sateliteIr || capas.sateliteImerg) && (
+              <div className="rounded-lg border border-borde/70 bg-fondo/60 px-2.5 py-2">
+                <label
+                  htmlFor="slider-opacidad-nubes"
+                  className="flex items-center justify-between text-[11px] text-texto"
+                >
+                  <span className="font-medium">Opacidad de nubes</span>
+                  <span className="font-mono font-semibold text-acento tabular-nums">
+                    {Math.round(opacidadNubes * 100)}%
+                  </span>
+                </label>
+                <input
+                  id="slider-opacidad-nubes"
+                  type="range"
+                  min={20}
+                  max={100}
+                  step={5}
+                  value={Math.round(opacidadNubes * 100)}
+                  onChange={(e) => onCambiarOpacidadNubes(Number(e.target.value) / 100)}
+                  aria-label="Ajustar opacidad de nubes del satélite"
+                  className="mt-1 block w-full accent-[#38BDF8] cursor-pointer"
+                />
+              </div>
+            )}
+          </div>
         ))}
 
         <label className="flex items-start gap-2.5 rounded-lg border border-acento/30 bg-acento/5 p-2 cursor-pointer">
